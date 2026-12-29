@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { parseTaskMeta } from "../src/actionItems";
 import { BRIEF_END, BRIEF_START, briefBlock, removeBrief, upsertBrief } from "../src/brief";
-import type { TrackerMeeting } from "../src/tracker";
+import { tickedItem, type TrackerMeeting } from "../src/tracker";
 
 const meeting = (path: string, date: string, extra: Partial<TrackerMeeting> = {}): TrackerMeeting => ({
   path, title: path.split("/").pop() ?? path, date, openItems: [], doneItems: [], decisions: [], ...extra,
@@ -86,4 +86,16 @@ test("the brief still lists parked items for the series, marked parked", () => {
     id: "pilot::2026-10-08", date: "2026-10-08", attendees: [], myNames: ["John Smith"], today: "2026-10-08", updated: "now",
   });
   assert.match(block.split("### You owe")[1], /- Draft SOW @\[\[John Smith\]\] · \[\[M\/Pilot 1\|Pilot 1\]\] · \*parked\*/);
+});
+
+test("the brief marks items in progress, with how many days, and a Hub tick of such an item still matches", () => {
+  const block = briefBlock({
+    meetings: [meeting("M/Sync", "2026-10-01", { openItems: [parseTaskMeta("Send runbook @[[Ann Lee]] 📅 2026-10-05 #in-progress/2026-10-03")] })],
+    id: "chat", date: "2026-10-08", attendees: ["Ann Lee"], myNames: ["John Smith"], today: "2026-10-08", updated: "now",
+  });
+  assert.match(block, /- Send runbook @\[\[Ann Lee\]\] · 📅 2026-10-05 · \[\[M\/Sync\|Sync\]\] · \*▶️ in progress 5 days, overdue\*/);
+  assert.deepEqual(
+    tickedItem("- [x] Send runbook @[[Ann Lee]] · 📅 2026-10-05 · [[M/Sync|Sync]] · *▶️ in progress 5 days, overdue* ✅ 2026-10-08"),
+    { text: "Send runbook @[[Ann Lee]] · 📅 2026-10-05", path: "M/Sync", cancelled: false },
+  );
 });

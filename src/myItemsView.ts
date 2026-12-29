@@ -7,7 +7,7 @@
  */
 
 import { App, debounce, ItemView, MarkdownView, Menu, Modal, Notice, Setting, setIcon, TFile, ViewStateResult, WorkspaceLeaf } from "obsidian";
-import { cancelTask, completeTask, isMine, parkTask, type MeetingTasks, type Priority } from "./actionItems";
+import { cancelTask, completeTask, inProgressNote, isMine, parkTask, type MeetingTasks, type Priority } from "./actionItems";
 import {
   dueLabel,
   editTask,
@@ -129,7 +129,7 @@ export function itemMenu(app: App, host: ItemsHost, item: MyItem, changed: () =>
   menu.addItem((i) => i
     .setTitle(IN_PROGRESS_LABEL)
     .setChecked(isInProgress(item.meta))
-    .onClick(edit((line) => withInProgress(line, !isInProgress(item.meta)))));
+    .onClick(edit((line) => withInProgress(line, !isInProgress(item.meta), today))));
   menu.addSeparator();
   const levels: Array<Priority | undefined> = ["highest", "high", "medium", "low", "lowest", undefined];
   for (const level of levels) {
@@ -189,6 +189,7 @@ export function renderItemRow(
   const text = body.createEl("a", { cls: "cal-notes-item-text", text: `${isKey(item.meta) ? "⭐ " : ""}${isInProgress(item.meta) ? "▶️ " : ""}${item.meta.text}` });
   text.addEventListener("click", () => openItem(app, item));
   const details = body.createDiv({ cls: "cal-notes-item-meta" });
+  if (isInProgress(item.meta)) details.createSpan({ cls: "cal-notes-in-progress", text: inProgressNote(item.meta, today) });
   if (item.meta.due) {
     const late = item.meta.due < today;
     details.createSpan({ cls: `cal-notes-due${late ? " is-overdue" : item.meta.due === today ? " is-today" : ""}`, text: dueLabel(item.meta.due, today) });

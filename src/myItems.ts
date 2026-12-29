@@ -8,9 +8,20 @@
  */
 
 import type { App, TFile } from "obsidian";
-import { isMine, parseTaskMeta, PRIORITY_LABEL, priorityRank, type MeetingTasks, type Priority, type TaskMeta } from "./actionItems";
+import {
+  daysBetween,
+  editTaskLine,
+  IN_PROGRESS_TAGS_RE,
+  isMine,
+  parseTaskMeta,
+  PRIORITY_LABEL,
+  priorityRank,
+  type MeetingTasks,
+  type Priority,
+  type TaskMeta,
+} from "./actionItems";
 import type { ActionItem } from "./assistant";
-import { openTasks, type OpenTask } from "./noteCreator";
+import type { OpenTask } from "./noteCreator";
 import { addDays } from "./tracker";
 import { nextMonday } from "./wrapUp";
 
@@ -22,7 +33,7 @@ export interface MyItem {
 
 export type Whose = "mine" | "others";
 
-export { PRIORITY_LABEL };
+export { daysBetween, PRIORITY_LABEL };
 
 export const isKey = (meta: TaskMeta) => meta.priority === "highest";
 
@@ -45,6 +56,7 @@ export function myItems(meetings: MeetingTasks[], myNames: string[], whose: Whos
 
 const byDue = (a: MyItem, b: MyItem) =>
   (a.meta.due ?? "9999").localeCompare(b.meta.due ?? "9999") || priorityRank(a.meta.priority) - priorityRank(b.meta.priority);
+const startedFirst = (a: MyItem, b: MyItem) => Number(isInProgress(b.meta)) - Number(isInProgress(a.meta)) || byDue(a, b);
 const byPriorityNewest = (a: MyItem, b: MyItem) =>
   priorityRank(a.meta.priority) - priorityRank(b.meta.priority) || itemDate(b).localeCompare(itemDate(a));
 
@@ -75,7 +87,7 @@ export function itemCounts(items: MyItem[], today: string): ItemCounts {
 export function urgentItems(items: MyItem[], today: string, size = 5): { shown: MyItem[]; more: number } {
   const overdue = items.filter((i) => !!i.meta.due && i.meta.due < today).sort(byDue);
   const dueToday = items.filter((i) => i.meta.due === today).sort(byDue);
-  const key = items.filter((i) => isKey(i.meta) && !(i.meta.due && i.meta.due <= today)).sort(byDue);
+  const key = items.filter((i) => isKey(i.meta) && !(i.meta.due && i.meta.due <= today)).sort(startedFirst);
   const started = items.filter((i) => isInProgress(i.meta) && !isKey(i.meta) && !(i.meta.due && i.meta.due <= today)).sort(byDue);
   const all = [...overdue, ...dueToday, ...key, ...started];
   return { shown: all.slice(0, size), more: Math.max(0, all.length - size) };
@@ -100,7 +112,7 @@ export function itemSections(items: MyItem[], today: string): ItemSection[] {
     return { label, items: picked };
   };
   return [
-    take("⭐ Key", (i) => isKey(i.meta), byDue),
+    take("⭐ Key", (i) => isKey(i.meta), startedFirst),
     take(IN_PROGRESS_LABEL, (i) => isInProgress(i.meta), byDue),
     take("Overdue", (i) => !!i.meta.due && i.meta.due < today, byDue),
     take("Today", (i) => i.meta.due === today, byDue),
@@ -125,11 +137,6 @@ export function ownerSections(items: MyItem[]): ItemSection[] {
 
 const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 const dayOfWeek = (date: string) => new Date(`${date}T12:00:00`).getDay();
-
-/** Whole days from `from` to `to` (both YYYY-MM-DD). */
-export function daysBetween(from: string, to: string): number {
-  return Math.round((new Date(`${to}T12:00:00`).getTime() - new Date(`${from}T12:00:00`).getTime()) / 86_400_000);
-}
 
 /** A due date as a short phrase: "3 days late", "Today", "Tomorrow", "Wed" this week, else "Jan 15". */
 export function dueLabel(due: string, today: string): string {
@@ -253,10 +260,15 @@ export function withPriority(line: string, priority?: Priority): string {
   return priority ? insertBeforeFields(bare, PRIORITY_EMOJI[priority]) : bare;
 }
 
-/** A task line flagged In progress (tagged `#in-progress` at its end), or not. */
-export function withInProgress(line: string, on: boolean): string {
-  const bare = line.replace(/\s+#in-progress(?![\w/-])/gi, "").replace(/\s+$/, "");
-  return on ? `${bare} #in-progress` : bare;
+/**
+ * A task line flagged In progress since `today` (tagged
+ * `#in-progress/YYYY-MM-DD` at its end, to count the days), or not. A line
+ * already in progress keeps its date.
+ */
+export function withInProgress(line: string, on: boolean, today: string): string {
+  if (on && parseTaskMeta(line).inProgress) return line;
+  const bare = line.replace(IN_PROGRESS_TAGS_RE, "").replace(/\s+$/, "");
+  return on ? `${bare} #in-progress/${today}` : bare;
 }
 
 /** A task line without its due date. */
@@ -292,17 +304,6 @@ export function withOwner(line: string, owner?: string): string {
  * Change an open task's line with `edit`. The task is looked up by text if
  * its line moved since it was listed. Returns false if it is no longer open.
  */
-export async function editTask(app: App, file: TFile, task: OpenTask, edit: (line: string) => string): Promise<boolean> {
-  let changed = false;
-  await app.vault.process(file, (content) => {
-    const lines = content.split("\n");
-    const isTask = (i: number) => openTasks(lines[i] ?? "").some((t) => t.text === task.text);
-    const index = isTask(task.line) ? task.line : lines.findIndex((_, i) => isTask(i));
-    if (index === -1) return content;
-    const cr = lines[index].endsWith("\r") ? "\r" : "";
-    lines[index] = edit(lines[index].replace(/\r$/, "")) + cr;
-    changed = true;
-    return lines.join("\n");
-  });
-  return changed;
+export function editTask(app: App, file: TFile, task: OpenTask, edit: (line: string) => string): Promise<boolean> {
+  return editTaskLine(app, file, task, edit);
 }

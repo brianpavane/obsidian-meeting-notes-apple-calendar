@@ -43,12 +43,16 @@ export interface TaskMeta {
   created?: string;
   /** Tagged `#parked`: still open for its account or series, but off the user's own lists. */
   parked?: boolean;
-  /** Tagged `#in-progress`: started, listed right after the Key items. */
+  /** Tagged `#in-progress` (or `#in-progress/2026-12-29`): started, listed right after the Key items. */
   inProgress?: boolean;
+  /** The date in an `#in-progress/YYYY-MM-DD` tag: when the item was flagged In progress. */
+  startedOn?: string;
 }
 
 const PARKED_RE = /(?:^|\s)#parked(?![\w/-])/i;
-export const IN_PROGRESS_RE = /(?:^|\s)#in-progress(?![\w/-])/i;
+const IN_PROGRESS_RE = /(?:^|\s)#in-progress(?:\/(\d{4}-\d{2}-\d{2}))?(?![\w/-])/i;
+/** Every In progress tag on a line, with the space before it. */
+export const IN_PROGRESS_TAGS_RE = /\s+#in-progress(?:\/\d{4}-\d{2}-\d{2})?(?![\w/-])/gi;
 const DUE_RE = /\s*(?:📅\s*(\d{4}-\d{2}-\d{2})|\[due::\s*(\d{4}-\d{2}-\d{2})\s*\])/u;
 const OWNER_RE = /(?:^|\s)@(?:\[\[([^\]|]+)(?:\|[^\]]*)?\]\]|([\p{L}\p{N}_.-]+))/gu;
 const ROLE_OWNER_RE = /\(owner:\s*([^)]+)\)/i;
@@ -69,6 +73,7 @@ export function parseTaskMeta(text: string): TaskMeta {
   const owners = [...people, ...(role ? [role] : [])];
   const doneOn = text.match(/✅\s*(\d{4}-\d{2}-\d{2})/u)?.[1];
   const created = text.match(/➕\s*(\d{4}-\d{2}-\d{2})/u)?.[1];
+  const started = text.match(IN_PROGRESS_RE);
   return {
     text: text.replace(DUE_RE, "").replace(OTHER_MARKS_RE, "").replace(PARKED_RE, " ").replace(IN_PROGRESS_RE, " ").replace(/\s+/g, " ").trim(),
     owner: owners[0],
@@ -78,8 +83,22 @@ export function parseTaskMeta(text: string): TaskMeta {
     ...(doneOn ? { doneOn } : {}),
     ...(created ? { created } : {}),
     ...(PARKED_RE.test(text) ? { parked: true } : {}),
-    ...(IN_PROGRESS_RE.test(text) ? { inProgress: true } : {}),
+    ...(started ? { inProgress: true } : {}),
+    ...(started?.[1] ? { startedOn: started[1] } : {}),
   };
+}
+
+/** Whole days from `from` to `to` (both YYYY-MM-DD). */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((new Date(`${to}T12:00:00`).getTime() - new Date(`${from}T12:00:00`).getTime()) / 86_400_000);
+}
+
+/** How long an item has been in progress: "in progress 12 days", "in progress since today", or "in progress" without a date. */
+export function inProgressNote(meta: TaskMeta, today: string): string {
+  if (!meta.startedOn) return "in progress";
+  const days = daysBetween(meta.startedOn, today);
+  if (days <= 0) return "in progress since today";
+  return `in progress ${days} day${days === 1 ? "" : "s"}`;
 }
 
 const PRIORITY_RANK: Record<Priority, number> = { highest: 0, high: 1, medium: 2, low: 4, lowest: 5 };
@@ -196,34 +215,38 @@ export async function cancelTask(app: App, file: TFile, task: OpenTask, on?: str
   return closeTask(app, file, task, "-", on ? `❌ ${on}` : "");
 }
 
-async function closeTask(app: App, file: TFile, task: OpenTask, status: "x" | "-", stamp: string): Promise<boolean> {
-  let completed = false;
-  await app.vault.process(file, (content) => {
-    const lines = content.split("\n");
-    const isTask = (i: number) => openTasks(lines[i] ?? "").some((t) => t.text === task.text);
-    const index = isTask(task.line) ? task.line : lines.findIndex((_, i) => isTask(i));
-    if (index === -1) return content;
-    lines[index] = lines[index].replace("[ ]", `[${status}]`).replace(/\s*$/, stamp ? ` ${stamp}` : "");
-    completed = true;
-    return lines.join("\n");
-  });
-  return completed;
-}
-
-/** Park an open task (tag it `#parked`), or unpark it. Returns false if it is no longer open. */
-export async function parkTask(app: App, file: TFile, task: OpenTask, park: boolean): Promise<boolean> {
+/**
+ * Change an open task's line with `edit` (given without a Windows line
+ * ending, which is put back). The task is looked up by text if its line
+ * moved since it was listed. Returns false if it is no longer open.
+ */
+export async function editTaskLine(app: App, file: TFile, task: OpenTask, edit: (line: string) => string): Promise<boolean> {
   let changed = false;
   await app.vault.process(file, (content) => {
     const lines = content.split("\n");
     const isTask = (i: number) => openTasks(lines[i] ?? "").some((t) => t.text === task.text);
     const index = isTask(task.line) ? task.line : lines.findIndex((_, i) => isTask(i));
     if (index === -1) return content;
-    const unparked = lines[index].replace(/\s+#parked(?![\w/-])/gi, "").replace(/\s+$/, "");
-    lines[index] = park ? `${unparked} #parked` : unparked;
+    const cr = lines[index].endsWith("\r") ? "\r" : "";
+    lines[index] = edit(lines[index].replace(/\r$/, "")) + cr;
     changed = true;
     return lines.join("\n");
   });
   return changed;
+}
+
+/** A closed task needs no In progress flag. */
+function closeTask(app: App, file: TFile, task: OpenTask, status: "x" | "-", stamp: string): Promise<boolean> {
+  return editTaskLine(app, file, task, (line) =>
+    line.replace("[ ]", `[${status}]`).replace(IN_PROGRESS_TAGS_RE, "").replace(/\s*$/, stamp ? ` ${stamp}` : ""));
+}
+
+/** Park an open task (tag it `#parked`), or unpark it. Returns false if it is no longer open. */
+export function parkTask(app: App, file: TFile, task: OpenTask, park: boolean): Promise<boolean> {
+  return editTaskLine(app, file, task, (line) => {
+    const unparked = line.replace(/\s+#parked(?![\w/-])/gi, "").replace(/\s+$/, "");
+    return park ? `${unparked} #parked` : unparked;
+  });
 }
 
 /** A date as YYYY-MM-DD in this machine's time zone. */
@@ -449,21 +472,11 @@ export function singleWordNames(value: string): string[] {
 export function withDueDate(line: string, date: string): string {
   if (/📅\s*\d{4}-\d{2}-\d{2}/u.test(line)) return line.replace(/📅\s*\d{4}-\d{2}-\d{2}/u, `📅 ${date}`);
   if (/\[due::\s*\d{4}-\d{2}-\d{2}\s*\]/.test(line)) return line.replace(/\[due::\s*\d{4}-\d{2}-\d{2}\s*\]/, `[due:: ${date}]`);
-  const tag = line.match(/(?:\s+#(?:parked|in-progress)(?![\w/-]))+\s*$/i);
+  const tag = line.match(/(?:\s+#(?:parked|in-progress(?:\/\d{4}-\d{2}-\d{2})?)(?![\w/-]))+\s*$/i);
   return tag ? `${line.slice(0, tag.index)} 📅 ${date}${tag[0]}` : `${line.replace(/\s+$/, "")} 📅 ${date}`;
 }
 
 /** Set an open task's due date. Returns false if it is no longer open. */
-export async function rescheduleTask(app: App, file: TFile, task: OpenTask, date: string): Promise<boolean> {
-  let changed = false;
-  await app.vault.process(file, (content) => {
-    const lines = content.split("\n");
-    const isTask = (i: number) => openTasks(lines[i] ?? "").some((t) => t.text === task.text);
-    const index = isTask(task.line) ? task.line : lines.findIndex((_, i) => isTask(i));
-    if (index === -1) return content;
-    lines[index] = withDueDate(lines[index], date);
-    changed = true;
-    return lines.join("\n");
-  });
-  return changed;
+export function rescheduleTask(app: App, file: TFile, task: OpenTask, date: string): Promise<boolean> {
+  return editTaskLine(app, file, task, (line) => withDueDate(line, date));
 }

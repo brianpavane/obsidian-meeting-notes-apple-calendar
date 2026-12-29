@@ -8,7 +8,7 @@
  * checks it off in its meeting note (in Gone stale?, marks it won't do).
  */
 
-import { isMine, priorityRank, type TaskMeta } from "./actionItems";
+import { inProgressNote, isMine, priorityRank, type TaskMeta } from "./actionItems";
 
 export const TRACKER_FILENAME = "Meeting Tracker.md";
 /** Ticking an item under this heading marks it won't do rather than done. */
@@ -116,9 +116,13 @@ export function list(items: Item[], sort: (a: Item, b: Item) => number = byPrior
   return items.length > 0 ? [...items].sort(sort).map((item) => itemLine(item, done, reason?.(item))) : ["Nothing here."];
 }
 
-/** Why an item stands out: parked, overdue, or both. */
+/** Why an item stands out: in progress (and for how long), parked, overdue. */
 export const itemStatus = (today: string) => (i: Item): string | undefined =>
-  [i.meta.parked && "parked", i.meta.due && i.meta.due < today && "overdue"].filter(Boolean).join(", ") || undefined;
+  [
+    i.meta.inProgress && `▶️ ${inProgressNote(i.meta, today)}`,
+    i.meta.parked && "parked",
+    i.meta.due && i.meta.due < today && "overdue",
+  ].filter(Boolean).join(", ") || undefined;
 
 /** The first `size` lines of a list, then a line saying how many more there are and where to see them. */
 function capped(lines: string[], size: number, more: (hidden: number) => string): string[] {

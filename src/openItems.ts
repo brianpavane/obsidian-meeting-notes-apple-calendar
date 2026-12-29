@@ -6,7 +6,7 @@
  * rewritten whenever the items change.
  */
 
-import { isMine, priorityRank } from "./actionItems";
+import { inProgressNote, isMine, priorityRank } from "./actionItems";
 import { daysBetween, dueLabel, PRIORITY_LABEL } from "./myItems";
 import { addDays, type Item, type TrackerMeeting } from "./tracker";
 
@@ -30,7 +30,7 @@ function line(i: Item, today: string, owner: boolean, done = false): string {
     owner && i.meta.owners.length > 0 ? `owner: ${i.meta.owners.join(", ")}` : "",
     i.meta.due && !done ? `due ${i.meta.due}${i.meta.due < today ? ` (${dueLabel(i.meta.due, today)})` : ""}` : "",
     i.meta.priority && i.meta.priority !== "highest" ? `${PRIORITY_LABEL[i.meta.priority]} priority` : "",
-    i.meta.inProgress && !done ? "in progress" : "",
+    i.meta.inProgress && !done ? inProgressNote(i.meta, today) : "",
     `from ${from}`,
     i.meeting.account ?? "",
     done ? `done ${i.meta.doneOn}` : days !== undefined && days >= 0 ? `${days} day${days === 1 ? "" : "s"} old${days <= 7 ? " (new)" : ""}` : "",
@@ -63,7 +63,7 @@ export function openItemsText(meetings: TrackerMeeting[], myNames: string[], tod
     for (const i of picked) left.delete(i);
     return picked;
   };
-  const key = take((i) => i.meta.priority === "highest");
+  const key = take((i) => i.meta.priority === "highest", (a, b) => Number(!!b.meta.inProgress) - Number(!!a.meta.inProgress) || byDue(a, b));
   const started = take((i) => !!i.meta.inProgress);
   const overdue = take((i) => !!i.meta.due && i.meta.due < today);
   const soon = take((i) => !!i.meta.due && i.meta.due <= weekAhead);

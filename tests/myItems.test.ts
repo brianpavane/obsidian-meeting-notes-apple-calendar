@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseTaskMeta, type MeetingTasks } from "../src/actionItems";
+import { cancelTask, completeTask, inProgressNote, parkTask, parseTaskMeta, rescheduleTask, type MeetingTasks } from "../src/actionItems";
 import {
   dueLabel,
   editTask,
@@ -78,7 +78,8 @@ test("itemSections lists each item once: Key, Overdue, Today, Next 7 days, Later
 test("In progress items come right after Key: their own section, the Today box and the count", () => {
   const started = [
     meeting("Weekly Sync", "2026-12-21T09:00", [
-      "Send pricing 🔺 📅 2026-12-30 #in-progress",
+      "Send pricing 🔺 📅 2026-12-30",
+      "Call the lawyer 🔺 📅 2027-01-05 #in-progress/2026-12-20",
       "Draft the plan ⏫ #in-progress",
       "Review contract 📅 2026-12-26 #in-progress",
       "Book venue 📅 2027-02-01",
@@ -86,20 +87,49 @@ test("In progress items come right after Key: their own section, the Today box a
   ];
   const mine = myItems(started, []);
   assert.deepEqual(itemSections(mine, TODAY).map((s) => [s.label, texts(s.items)]), [
-    ["⭐ Key", ["Send pricing"]],
+    ["⭐ Key", ["Call the lawyer", "Send pricing"]],
     ["▶️ In progress", ["Review contract", "Draft the plan"]],
     ["Later", ["Book venue"]],
   ]);
-  assert.deepEqual(texts(urgentItems(mine, TODAY).shown), ["Review contract", "Send pricing", "Draft the plan"]);
+  assert.deepEqual(texts(urgentItems(mine, TODAY).shown), ["Review contract", "Call the lawyer", "Send pricing", "Draft the plan"]);
   assert.equal(itemCounts(mine, TODAY).inProgress, 3);
   assert.equal(parseTaskMeta("Draft the plan #in-progress #from-email").text, "Draft the plan #from-email");
 });
 
-test("withInProgress tags the line at its end, or removes the tag, keeping the rest", () => {
-  assert.equal(withInProgress("- [ ] Draft ⏫ 📅 2026-12-30", true), "- [ ] Draft ⏫ 📅 2026-12-30 #in-progress");
-  assert.equal(withInProgress("  - [ ] Draft #in-progress #parked", false), "  - [ ] Draft #parked");
-  assert.equal(withInProgress("- [ ] Draft #in-progress", true), "- [ ] Draft #in-progress");
-  assert.equal(withInProgress("- [ ] Draft #in-progress-ish", false), "- [ ] Draft #in-progress-ish");
+test("an In progress tag can carry its start date, and the days are counted from it", () => {
+  const meta = parseTaskMeta("Draft the plan 📅 2027-01-05 #in-progress/2026-12-16");
+  assert.deepEqual([meta.text, meta.inProgress, meta.startedOn, meta.due], ["Draft the plan", true, "2026-12-16", "2027-01-05"]);
+  assert.equal(inProgressNote(meta, TODAY), "in progress 12 days");
+  assert.equal(inProgressNote(parseTaskMeta("A #in-progress/2026-12-27"), TODAY), "in progress 1 day");
+  assert.equal(inProgressNote(parseTaskMeta("A #in-progress/2026-12-28"), TODAY), "in progress since today");
+  assert.equal(inProgressNote(parseTaskMeta("A #in-progress"), TODAY), "in progress");
+  assert.equal(parseTaskMeta("A #in-progress/later").inProgress, undefined, "only a date can follow the tag");
+});
+
+test("withInProgress tags the line at its end with today's date, or removes the tag, keeping the rest", () => {
+  assert.equal(withInProgress("- [ ] Draft ⏫ 📅 2026-12-30", true, TODAY), "- [ ] Draft ⏫ 📅 2026-12-30 #in-progress/2026-12-28");
+  assert.equal(withInProgress("  - [ ] Draft #in-progress/2026-12-01 #parked", false, TODAY), "  - [ ] Draft #parked");
+  assert.equal(withInProgress("- [ ] Draft #in-progress", false, TODAY), "- [ ] Draft");
+  assert.equal(withInProgress("- [ ] Draft #in-progress/2026-12-01", true, TODAY), "- [ ] Draft #in-progress/2026-12-01", "keeps its start date");
+  assert.equal(withInProgress("- [ ] Draft #in-progress-ish", false, TODAY), "- [ ] Draft #in-progress-ish");
+});
+
+test("ticking off or dropping an item removes its In progress tag", async () => {
+  const app = createMemoryApp([{ path: "A.md", content: "- [ ] Draft 📅 2026-12-30 #in-progress/2026-12-20\n- [ ] Call #in-progress #parked\n" }]);
+  const file = app.files.get("A.md") as TFile;
+  await completeTask(app as never, file as never, { line: 0, text: "Draft 📅 2026-12-30 #in-progress/2026-12-20" }, TODAY);
+  await cancelTask(app as never, file as never, { line: 1, text: "Call #in-progress #parked" }, TODAY);
+  assert.equal(file.content, "- [x] Draft 📅 2026-12-30 ✅ 2026-12-28\n- [-] Call #parked ❌ 2026-12-28\n");
+});
+
+test("ticking off, dropping, parking and rescheduling keep a Windows line ending", async () => {
+  const app = createMemoryApp([{ path: "B.md", content: "- [ ] One\r\n- [ ] Two\r\n- [ ] Three\r\n- [ ] Four\r\n" }]);
+  const file = app.files.get("B.md") as TFile;
+  await completeTask(app as never, file as never, { line: 0, text: "One" }, TODAY);
+  await cancelTask(app as never, file as never, { line: 1, text: "Two" }, TODAY);
+  await parkTask(app as never, file as never, { line: 2, text: "Three" }, true);
+  await rescheduleTask(app as never, file as never, { line: 3, text: "Four" }, "2027-01-04");
+  assert.equal(file.content, "- [x] One ✅ 2026-12-28\r\n- [-] Two ❌ 2026-12-28\r\n- [ ] Three #parked\r\n- [ ] Four 📅 2027-01-04\r\n");
 });
 
 test("ownerSections groups other people's items by owner", () => {

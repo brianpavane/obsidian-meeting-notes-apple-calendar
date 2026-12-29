@@ -56,10 +56,10 @@ test("openItemsText says None for empty sections, and only its stamp changes bet
 
 test("openItemsText lists In progress items right after Key, and marks them", () => {
   const text = openItemsText([
-    meeting("Weekly Sync", "2026-12-14", ["Send pricing 🔺 #in-progress", "Draft the plan ⏫ #in-progress", "Plan offsite"]),
+    meeting("Weekly Sync", "2026-12-14", ["Send pricing 🔺", "Call the lawyer 🔺 #in-progress", "Draft the plan ⏫ #in-progress/2026-12-18", "Plan offsite"]),
   ], [], TODAY, "now");
-  assert.match(text, /- ⭐ Key: 1\n- ▶️ In progress: 1\n/);
-  assert.match(text, /## ⭐ Key \(1\)\n\n- Send pricing · in progress · from/);
-  assert.match(text, /## ▶️ In progress \(1\)\n\n- Draft the plan · High priority · in progress · from/);
+  assert.match(text, /- ⭐ Key: 2\n- ▶️ In progress: 1\n/);
+  assert.match(text, /## ⭐ Key \(2\)\n\n- Call the lawyer · in progress · from .*\n- Send pricing · from/);
+  assert.match(text, /## ▶️ In progress \(1\)\n\n- Draft the plan · High priority · in progress 10 days · from/);
   assert.ok(!text.includes("#in-progress"));
 });

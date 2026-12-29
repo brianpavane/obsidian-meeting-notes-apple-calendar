@@ -188,7 +188,7 @@ The box at the top of Today's meetings shows how many of your items are **overdu
 
 **⭐ Key** is the Tasks plugin's highest priority (`🔺`): mark the few things that matter most and they stay at the top everywhere — the Your items box, My items, and Open Items for Gemini. Keep it to a handful, or it stops meaning anything.
 
-**▶️ In progress** marks what you've started. It's listed right after Key, and it doesn't change the item's priority: it's an `#in-progress` tag at the end of the item's line, so a Key item can be in progress too (it stays under Key, with both marks).
+**▶️ In progress** marks what you've started, and counts the days since ("in progress 12 days"), so stalled work stands out. It's listed right after Key, and it doesn't change the item's priority: it's a tag with the date you set it, `#in-progress/2026-12-29`, at the end of the item's line. A Key item can be in progress too: it stays under Key with both marks, before the Key items not yet started. The Meeting Brief, Meeting Tracker, series and account notes, My Day and the weekly review show the flag and its days next to the item. Ticking the item off or marking it Won't do removes the tag.
 
 ### All my items
 

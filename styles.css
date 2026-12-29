@@ -318,6 +318,10 @@
   color: var(--text-accent);
 }
 
+.cal-notes-item-meta .cal-notes-in-progress {
+  color: var(--text-accent);
+}
+
 .cal-notes-all-clear {
   font-size: 0.85em;
   color: var(--text-success);
