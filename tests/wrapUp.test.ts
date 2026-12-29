@@ -28,6 +28,7 @@ test("rescheduling sets or replaces the due date in either Tasks format, keeping
   assert.equal(withDueDate("- [ ] Send [due:: 2026-10-01]", "2026-10-12"), "- [ ] Send [due:: 2026-10-12]");
   assert.equal(withDueDate("- [ ] Send ⏫ ➕ 2026-10-10", "2026-10-12"), "- [ ] Send ⏫ ➕ 2026-10-10 📅 2026-10-12");
   assert.equal(withDueDate("- [ ] Send #parked", "2026-10-12"), "- [ ] Send 📅 2026-10-12 #parked");
+  assert.equal(withDueDate("- [ ] Send #in-progress #parked", "2026-10-12"), "- [ ] Send 📅 2026-10-12 #in-progress #parked");
   assert.equal(nextMonday("2026-10-10"), "2026-10-12");
   assert.equal(nextMonday("2026-10-12"), "2026-10-19", "from a Monday, the next one");
 

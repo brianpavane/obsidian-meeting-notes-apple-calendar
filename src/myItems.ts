@@ -26,6 +26,10 @@ export { PRIORITY_LABEL };
 
 export const isKey = (meta: TaskMeta) => meta.priority === "highest";
 
+/** The In progress flag: an item tagged `#in-progress`, listed right after the Key items. */
+export const IN_PROGRESS_LABEL = "▶️ In progress";
+export const isInProgress = (meta: TaskMeta) => !!meta.inProgress;
+
 /** The item's age reference: its created date, or the meeting's date. */
 export const itemDate = (item: MyItem) => item.meta.created ?? item.meeting.start.slice(0, 10);
 
@@ -47,6 +51,7 @@ const byPriorityNewest = (a: MyItem, b: MyItem) =>
 export interface ItemCounts {
   open: number;
   key: number;
+  inProgress: number;
   overdue: number;
   dueToday: number;
 }
@@ -55,6 +60,7 @@ export function itemCounts(items: MyItem[], today: string): ItemCounts {
   return {
     open: items.length,
     key: items.filter((i) => isKey(i.meta)).length,
+    inProgress: items.filter((i) => isInProgress(i.meta)).length,
     overdue: items.filter((i) => !!i.meta.due && i.meta.due < today).length,
     dueToday: items.filter((i) => i.meta.due === today).length,
   };
@@ -62,14 +68,16 @@ export function itemCounts(items: MyItem[], today: string): ItemCounts {
 
 /**
  * What needs attention now, for the Today panel: overdue items (longest
- * overdue first), then those due today, then the other Key items. At most
+ * overdue first), then those due today, then the other Key items, then
+ * the other items in progress. At most
  * `size`; `more` is how many urgent ones didn't fit.
  */
 export function urgentItems(items: MyItem[], today: string, size = 5): { shown: MyItem[]; more: number } {
   const overdue = items.filter((i) => !!i.meta.due && i.meta.due < today).sort(byDue);
   const dueToday = items.filter((i) => i.meta.due === today).sort(byDue);
   const key = items.filter((i) => isKey(i.meta) && !(i.meta.due && i.meta.due <= today)).sort(byDue);
-  const all = [...overdue, ...dueToday, ...key];
+  const started = items.filter((i) => isInProgress(i.meta) && !isKey(i.meta) && !(i.meta.due && i.meta.due <= today)).sort(byDue);
+  const all = [...overdue, ...dueToday, ...key, ...started];
   return { shown: all.slice(0, size), more: Math.max(0, all.length - size) };
 }
 
@@ -79,7 +87,7 @@ export interface ItemSection {
 }
 
 /**
- * The full list in sections, each item in one: Key, Overdue, Today, Next 7
+ * The full list in sections, each item in one: Key, In progress, Overdue, Today, Next 7
  * days, Later, No date (by priority, newest first), then Someday. Empty
  * sections are left out.
  */
@@ -93,6 +101,7 @@ export function itemSections(items: MyItem[], today: string): ItemSection[] {
   };
   return [
     take("⭐ Key", (i) => isKey(i.meta), byDue),
+    take(IN_PROGRESS_LABEL, (i) => isInProgress(i.meta), byDue),
     take("Overdue", (i) => !!i.meta.due && i.meta.due < today, byDue),
     take("Today", (i) => i.meta.due === today, byDue),
     take("Next 7 days", (i) => !!i.meta.due && i.meta.due <= weekAhead, byDue),
@@ -242,6 +251,12 @@ function insertBeforeFields(line: string, mark: string, fieldRe: RegExp = FIELD_
 export function withPriority(line: string, priority?: Priority): string {
   const bare = line.replace(PRIORITY_MARKS_RE, "");
   return priority ? insertBeforeFields(bare, PRIORITY_EMOJI[priority]) : bare;
+}
+
+/** A task line flagged In progress (tagged `#in-progress` at its end), or not. */
+export function withInProgress(line: string, on: boolean): string {
+  const bare = line.replace(/\s+#in-progress(?![\w/-])/gi, "").replace(/\s+$/, "");
+  return on ? `${bare} #in-progress` : bare;
 }
 
 /** A task line without its due date. */

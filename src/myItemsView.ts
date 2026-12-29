@@ -11,11 +11,14 @@ import { cancelTask, completeTask, isMine, parkTask, type MeetingTasks, type Pri
 import {
   dueLabel,
   editTask,
+  IN_PROGRESS_LABEL,
+  isInProgress,
   isKey,
   itemSections,
   myItems,
   ownerSections,
   PRIORITY_LABEL,
+  withInProgress,
   withOwner,
   withoutDueDate,
   withPriority,
@@ -123,6 +126,11 @@ export function itemMenu(app: App, host: ItemsHost, item: MyItem, changed: () =>
   };
   const edit = (fn: (line: string) => string) => run(() => editTask(app, file, item.task, fn));
   const menu = new Menu();
+  menu.addItem((i) => i
+    .setTitle(IN_PROGRESS_LABEL)
+    .setChecked(isInProgress(item.meta))
+    .onClick(edit((line) => withInProgress(line, !isInProgress(item.meta)))));
+  menu.addSeparator();
   const levels: Array<Priority | undefined> = ["highest", "high", "medium", "low", "lowest", undefined];
   for (const level of levels) {
     menu.addItem((i) => i
@@ -158,7 +166,7 @@ export function itemMenu(app: App, host: ItemsHost, item: MyItem, changed: () =>
 
 /**
  * One item: a checkbox that ticks it off in its note, its text (opens the
- * note at the line), its Key mark, priority, due date and owner, and the ⋯
+ * note at the line), its Key and In progress marks, priority, due date and owner, and the ⋯
  * menu. `showMeeting` adds the meeting it came from.
  */
 export function renderItemRow(
@@ -170,7 +178,7 @@ export function renderItemRow(
   showMeeting: boolean
 ): void {
   const today = host.today();
-  const row = parent.createDiv({ cls: `cal-notes-item-row${isKey(item.meta) ? " is-key" : ""}` });
+  const row = parent.createDiv({ cls: `cal-notes-item-row${isKey(item.meta) ? " is-key" : ""}${isInProgress(item.meta) ? " is-in-progress" : ""}` });
   const box = row.createEl("input", { type: "checkbox", cls: "task-list-item-checkbox", attr: { "aria-label": "Done" } });
   box.addEventListener("change", async () => {
     box.disabled = true;
@@ -178,7 +186,7 @@ export function renderItemRow(
     changed();
   });
   const body = row.createDiv({ cls: "cal-notes-item" });
-  const text = body.createEl("a", { cls: "cal-notes-item-text", text: `${isKey(item.meta) ? "⭐ " : ""}${item.meta.text}` });
+  const text = body.createEl("a", { cls: "cal-notes-item-text", text: `${isKey(item.meta) ? "⭐ " : ""}${isInProgress(item.meta) ? "▶️ " : ""}${item.meta.text}` });
   text.addEventListener("click", () => openItem(app, item));
   const details = body.createDiv({ cls: "cal-notes-item-meta" });
   if (item.meta.due) {
@@ -193,7 +201,7 @@ export function renderItemRow(
     details.createSpan({ cls: "cal-notes-owner", text: item.meta.owners.join(", ") });
   }
   if (showMeeting) details.createSpan({ cls: "cal-notes-item-source", text: item.meeting.title });
-  const more = row.createEl("a", { cls: "clickable-icon cal-notes-item-more", attr: { "aria-label": "Priority, due date, owner…" } });
+  const more = row.createEl("a", { cls: "clickable-icon cal-notes-item-more", attr: { "aria-label": "In progress, priority, due date, owner…" } });
   setIcon(more, "more-horizontal");
   more.addEventListener("click", (e) => itemMenu(app, host, item, changed).showAtMouseEvent(e));
 }

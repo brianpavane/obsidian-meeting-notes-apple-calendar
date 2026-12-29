@@ -10,6 +10,7 @@ import {
   ownerSections,
   parseQuickAdd,
   urgentItems,
+  withInProgress,
   withOwner,
   withoutDueDate,
   withPriority,
@@ -59,7 +60,7 @@ test("urgentItems puts overdue first, then due today, then Key; itemCounts count
   assert.deepEqual(texts(shown), ["Reply to John on contract", "Update the deck", "Send pricing"]);
   assert.equal(more, 0);
   assert.deepEqual(urgentItems(mine, TODAY, 2).more, 1);
-  assert.deepEqual(itemCounts(mine, TODAY), { open: 7, key: 1, overdue: 1, dueToday: 1 });
+  assert.deepEqual(itemCounts(mine, TODAY), { open: 7, key: 1, inProgress: 0, overdue: 1, dueToday: 1 });
 });
 
 test("itemSections lists each item once: Key, Overdue, Today, Next 7 days, Later, No date, Someday", () => {
@@ -72,6 +73,33 @@ test("itemSections lists each item once: Key, Overdue, Today, Next 7 days, Later
     ["No date", ["Plan offsite", "Write notes"]],
     ["Someday", ["Look into vendors"]],
   ]);
+});
+
+test("In progress items come right after Key: their own section, the Today box and the count", () => {
+  const started = [
+    meeting("Weekly Sync", "2026-12-21T09:00", [
+      "Send pricing 🔺 📅 2026-12-30 #in-progress",
+      "Draft the plan ⏫ #in-progress",
+      "Review contract 📅 2026-12-26 #in-progress",
+      "Book venue 📅 2027-02-01",
+    ]),
+  ];
+  const mine = myItems(started, []);
+  assert.deepEqual(itemSections(mine, TODAY).map((s) => [s.label, texts(s.items)]), [
+    ["⭐ Key", ["Send pricing"]],
+    ["▶️ In progress", ["Review contract", "Draft the plan"]],
+    ["Later", ["Book venue"]],
+  ]);
+  assert.deepEqual(texts(urgentItems(mine, TODAY).shown), ["Review contract", "Send pricing", "Draft the plan"]);
+  assert.equal(itemCounts(mine, TODAY).inProgress, 3);
+  assert.equal(parseTaskMeta("Draft the plan #in-progress #from-email").text, "Draft the plan #from-email");
+});
+
+test("withInProgress tags the line at its end, or removes the tag, keeping the rest", () => {
+  assert.equal(withInProgress("- [ ] Draft ⏫ 📅 2026-12-30", true), "- [ ] Draft ⏫ 📅 2026-12-30 #in-progress");
+  assert.equal(withInProgress("  - [ ] Draft #in-progress #parked", false), "  - [ ] Draft #parked");
+  assert.equal(withInProgress("- [ ] Draft #in-progress", true), "- [ ] Draft #in-progress");
+  assert.equal(withInProgress("- [ ] Draft #in-progress-ish", false), "- [ ] Draft #in-progress-ish");
 });
 
 test("ownerSections groups other people's items by owner", () => {

@@ -173,7 +173,7 @@ sort by priority
 
 | | Needs Tasks? | Best for |
 |---|---|---|
-| **Your items** and **My items** (Today panel) | No | What needs attention now, and your whole list with ⭐ Key first; tick items off and set priority, due date or owner in place |
+| **Your items** and **My items** (Today panel) | No | What needs attention now, and your whole list with ⭐ Key first, then ▶️ In progress; tick items off, flag them In progress and set priority, due date or owner in place |
 | **Meeting tracker** (Today panel → More → Tracker) | No | A one-page snapshot: overdue, due soon, high priority, by account and person, recent decisions, this week's meetings |
 | **Tasks lists** (above) | Yes | Live lists inside your own notes, with any filter you like |
 

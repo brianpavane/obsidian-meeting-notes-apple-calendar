@@ -178,25 +178,27 @@ The items are plain bullets linking to the meeting each came from; tick them off
 
 ### Your items, in the Today panel
 
-The box at the top of Today's meetings shows how many of your items are **overdue**, **due today** and marked **⭐ Key**, then up to five of them: overdue first (longest overdue first), then due today, then Key. When nothing is urgent it says **✓ Nothing overdue, due today or marked Key.**
+The box at the top of Today's meetings shows how many of your items are **overdue**, **due today**, marked **⭐ Key** and **▶️ In progress**, then up to five of them: overdue first (longest overdue first), then due today, then Key, then In progress. When nothing is urgent it says **✓ Nothing overdue, due today, Key or in progress.**
 
 - **Tick** an item to check it off in its note.
 - **Click its text** to open its note at that line.
-- **⋯** opens its menu: priority (**⭐ Key**, High, Medium, Low, Someday or none), due date (today, tomorrow, next Monday, **Pick a date…**, or none), **Assign to me** or **Assign to someone…** (people from that meeting, or anyone), **Park**, **Won't do**, **Open in its note**.
+- **⋯** opens its menu: **▶️ In progress** (click again to clear it), priority (**⭐ Key**, High, Medium, Low, Someday or none), due date (today, tomorrow, next Monday, **Pick a date…**, or none), **Assign to me** or **Assign to someone…** (people from that meeting, or anyone), **Park**, **Won't do**, **Open in its note**.
 - **+ Add a to-do…** — type and press **Enter**. End with a date and a priority if you like: `Call Bob re contract fri !key`, `Renew badge next week`, `Taxes 1/15 !high`. Dates: `today`, `tomorrow`, a weekday (`fri`, `friday`: its next one, today included; Saturday and Sunday must be spelled out, since "sat" and "sun" are words too), `next week` (Monday), `1/15`, `2027-01-15`, optionally after "by" or "due". Priorities: `!key`, `!high`, `!medium`, `!low`, `!someday`. Only words at the very end are read. The **⋯** beside the box opens the full form.
 - **All my items** opens the full list.
 
 **⭐ Key** is the Tasks plugin's highest priority (`🔺`): mark the few things that matter most and they stay at the top everywhere — the Your items box, My items, and Open Items for Gemini. Keep it to a handful, or it stops meaning anything.
 
+**▶️ In progress** marks what you've started. It's listed right after Key, and it doesn't change the item's priority: it's an `#in-progress` tag at the end of the item's line, so a Key item can be in progress too (it stays under Key, with both marks).
+
 ### All my items
 
-Lives in its own **pinned tab** in the main editor area, beside your note tabs. It opens by itself when Obsidian starts (turn that off with **Keep My items open in a tab** in the settings), and **All my items** switches to it. Clicking an item opens its note in your note tab, so My items stays put. Your items are in sections, each item once: **⭐ Key**, **Overdue**, **Today**, **Next 7 days**, **Later**, **No date** (by priority, newest first) and **Someday**. Each row has the same checkbox, text link and **⋯** menu, plus the meeting it came from. **Waiting on others** at the top switches to what other people owe you, grouped by person (set **Your name** in the settings for this). The quick-add box is there too. The list updates as you edit notes.
+Lives in its own **pinned tab** in the main editor area, beside your note tabs. It opens by itself when Obsidian starts (turn that off with **Keep My items open in a tab** in the settings), and **All my items** switches to it. Clicking an item opens its note in your note tab, so My items stays put. Your items are in sections, each item once: **⭐ Key**, **▶️ In progress**, **Overdue**, **Today**, **Next 7 days**, **Later**, **No date** (by priority, newest first) and **Someday**. Each row has the same checkbox, text link and **⋯** menu, plus the meeting it came from. **Waiting on others** at the top switches to what other people owe you, grouped by person (set **Your name** in the settings for this). The quick-add box is there too. The list updates as you edit notes.
 
 Every change goes into the item's own line in its meeting note (or `My To-Dos.md`), in the Tasks plugin's format, and nothing else in the note is touched.
 
 ### Open Items for Gemini
 
-If **Copy the Daily Briefing to** is set (see [My Day and the Daily Briefing](#my-day-and-the-daily-briefing)), the plugin also keeps **`Open Items.md`** in that folder: every open item as plain text, rewritten whenever your items change and each night, always under the same name. It starts with counts (mine, Key, overdue, due this week, undated, waiting on others, done in the last 7 days), then lists your items once each — ⭐ Key, Overdue, Due in the next 7 days, Due later, No due date (oldest first) — then **Waiting on others** by person and **Done in the last 7 days**. Each line has the item's due date, priority, meeting, account and age. A scheduled Gemini run can read it and email you; ready-made instructions are in [AGENT_INSTRUCTIONS.md](AGENT_INSTRUCTIONS.md#a-daily-email-from-open-items).
+If **Copy the Daily Briefing to** is set (see [My Day and the Daily Briefing](#my-day-and-the-daily-briefing)), the plugin also keeps **`Open Items.md`** in that folder: every open item as plain text, rewritten whenever your items change and each night, always under the same name. It starts with counts (mine, Key, in progress, overdue, due this week, undated, waiting on others, done in the last 7 days), then lists your items once each — ⭐ Key, ▶️ In progress, Overdue, Due in the next 7 days, Due later, No due date (oldest first) — then **Waiting on others** by person and **Done in the last 7 days**. Each line has the item's due date, priority, meeting, account and age. A scheduled Gemini run can read it and email you; ready-made instructions are in [AGENT_INSTRUCTIONS.md](AGENT_INSTRUCTIONS.md#a-daily-email-from-open-items).
 
 ### The older Meeting action items panel
 

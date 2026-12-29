@@ -35,7 +35,7 @@ test("openItemsText lists each of the user's items once, with what others owe an
   const section = (title: string) => text.split(`## ${title}`)[1].split("\n## ")[0];
 
   assert.match(text, /^# Open Items\n/);
-  assert.match(text, /- Mine, open: 6\n- ⭐ Key: 1\n- Overdue: 1\n- Due in the next 7 days: 2\n- No due date: 2\n- Waiting on others: 1\n- Someday \(not listed\): 1\n- Parked \(not listed\): 1\n- Done in the last 7 days: 1/);
+  assert.match(text, /- Mine, open: 6\n- ⭐ Key: 1\n- ▶️ In progress: 0\n- Overdue: 1\n- Due in the next 7 days: 2\n- No due date: 2\n- Waiting on others: 1\n- Someday \(not listed\): 1\n- Parked \(not listed\): 1\n- Done in the last 7 days: 1/);
   assert.match(section("⭐ Key"), /- Send pricing · due 2026-12-30 · from Weekly Sync \(2026-12-14\) · ABC Corp · 14 days old\n/);
   assert.match(section("Overdue"), /- Reply to John · due 2026-12-26 \(2 days late\) · from Weekly Sync/);
   assert.match(section("Due in the next 7 days"), /- Update the deck · due 2027-01-02 · High priority/);
@@ -52,4 +52,14 @@ test("openItemsText says None for empty sections, and only its stamp changes bet
   assert.match(a, /## ⭐ Key \(0\)\n\nNone\./);
   assert.notEqual(a, b);
   assert.equal(withoutStamp(a), withoutStamp(b));
+});
+
+test("openItemsText lists In progress items right after Key, and marks them", () => {
+  const text = openItemsText([
+    meeting("Weekly Sync", "2026-12-14", ["Send pricing 🔺 #in-progress", "Draft the plan ⏫ #in-progress", "Plan offsite"]),
+  ], [], TODAY, "now");
+  assert.match(text, /- ⭐ Key: 1\n- ▶️ In progress: 1\n/);
+  assert.match(text, /## ⭐ Key \(1\)\n\n- Send pricing · in progress · from/);
+  assert.match(text, /## ▶️ In progress \(1\)\n\n- Draft the plan · High priority · in progress · from/);
+  assert.ok(!text.includes("#in-progress"));
 });

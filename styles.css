@@ -314,6 +314,10 @@
   color: var(--text-warning);
 }
 
+.cal-notes-chip.is-in-progress {
+  color: var(--text-accent);
+}
+
 .cal-notes-all-clear {
   font-size: 0.85em;
   color: var(--text-success);
@@ -343,7 +347,8 @@
   text-decoration: none;
 }
 
-.cal-notes-item-row.is-key .cal-notes-item-text {
+.cal-notes-item-row.is-key .cal-notes-item-text,
+.cal-notes-item-row.is-in-progress .cal-notes-item-text {
   font-weight: 600;
 }
 

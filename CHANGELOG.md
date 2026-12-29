@@ -7,6 +7,15 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [Unreleased]
+
+### Added
+
+**▶️ In progress, right after ⭐ Key**
+Flag an item **▶️ In progress** from its **⋯** menu (click again to clear it). In progress items get their own section in My items right after ⭐ Key, a count and a place in the Today panel's Your items box after Key items, and their own section in `Open Items.md`. The flag is an `#in-progress` tag at the end of the item's line, so the item keeps its priority; a Key item that's in progress stays under Key, with both marks.
+
+---
+
 ## [6.27.0] – 2026-12-28
 
 ### Added

@@ -30,6 +30,7 @@ function line(i: Item, today: string, owner: boolean, done = false): string {
     owner && i.meta.owners.length > 0 ? `owner: ${i.meta.owners.join(", ")}` : "",
     i.meta.due && !done ? `due ${i.meta.due}${i.meta.due < today ? ` (${dueLabel(i.meta.due, today)})` : ""}` : "",
     i.meta.priority && i.meta.priority !== "highest" ? `${PRIORITY_LABEL[i.meta.priority]} priority` : "",
+    i.meta.inProgress && !done ? "in progress" : "",
     `from ${from}`,
     i.meeting.account ?? "",
     done ? `done ${i.meta.doneOn}` : days !== undefined && days >= 0 ? `${days} day${days === 1 ? "" : "s"} old${days <= 7 ? " (new)" : ""}` : "",
@@ -41,7 +42,7 @@ const byDue = (a: Item, b: Item) =>
 
 /**
  * The file's text. `meetings` includes My To-Dos (shaped like a meeting).
- * Each of the user's items is listed once: Key, Overdue, Due in the next 7
+ * Each of the user's items is listed once: Key, In progress, Overdue, Due in the next 7
  * days, Due later, No due date (oldest first); then what others owe, by
  * person, and what was done in the last 7 days. Parked and Someday items
  * are only counted.
@@ -63,6 +64,7 @@ export function openItemsText(meetings: TrackerMeeting[], myNames: string[], tod
     return picked;
   };
   const key = take((i) => i.meta.priority === "highest");
+  const started = take((i) => !!i.meta.inProgress);
   const overdue = take((i) => !!i.meta.due && i.meta.due < today);
   const soon = take((i) => !!i.meta.due && i.meta.due <= weekAhead);
   const later = take((i) => !!i.meta.due);
@@ -88,12 +90,13 @@ export function openItemsText(meetings: TrackerMeeting[], myNames: string[], tod
     "",
     `*Written by Obsidian (Meeting Notes for Apple Calendar) on ${updated}. Rewritten whenever action items change.*`,
     "",
-    "Every open action item from my meeting notes and to-do list. Items are mine unless listed under Waiting on others. ⭐ Key items are the ones I've marked most important.",
+    "Every open action item from my meeting notes and to-do list. Items are mine unless listed under Waiting on others. ⭐ Key items are the ones I've marked most important; ▶️ In progress items are ones I've started.",
     "",
     "## At a glance",
     "",
     `- Mine, open: ${mine.length}`,
     `- ⭐ Key: ${key.length}`,
+    `- ▶️ In progress: ${started.length}`,
     `- Overdue: ${mine.filter((i) => i.meta.due && i.meta.due < today).length}`,
     `- Due in the next 7 days: ${mine.filter((i) => i.meta.due && i.meta.due >= today && i.meta.due <= weekAhead).length}`,
     `- No due date: ${undated.length}`,
@@ -103,6 +106,7 @@ export function openItemsText(meetings: TrackerMeeting[], myNames: string[], tod
     `- Done in the last 7 days: ${done.length}`,
     "",
     ...section("⭐ Key", key),
+    ...section("▶️ In progress", started),
     ...section("Overdue", overdue),
     ...section("Due in the next 7 days", soon),
     ...section("Due later", later),

@@ -341,11 +341,12 @@ export class TodayView extends ItemView {
     if (counts.overdue > 0) chips.createSpan({ cls: "cal-notes-chip is-overdue", text: `${counts.overdue} overdue` });
     if (counts.dueToday > 0) chips.createSpan({ cls: "cal-notes-chip is-today", text: `${counts.dueToday} due today` });
     if (counts.key > 0) chips.createSpan({ cls: "cal-notes-chip is-key", text: `⭐ ${counts.key} key` });
+    if (counts.inProgress > 0) chips.createSpan({ cls: "cal-notes-chip is-in-progress", text: `▶️ ${counts.inProgress} in progress` });
 
     const { shown, more } = urgentItems(this.mine, today);
     const changed = () => void this.loadItems();
     if (shown.length === 0) {
-      box.createDiv({ cls: "cal-notes-all-clear", text: "✓ Nothing overdue, due today or marked Key." });
+      box.createDiv({ cls: "cal-notes-all-clear", text: "✓ Nothing overdue, due today, Key or in progress." });
     }
     for (const item of shown) renderItemRow(box, this.app, items, item, changed, false);
     if (more > 0) {

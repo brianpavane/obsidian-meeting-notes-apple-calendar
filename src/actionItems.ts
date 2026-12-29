@@ -43,9 +43,12 @@ export interface TaskMeta {
   created?: string;
   /** Tagged `#parked`: still open for its account or series, but off the user's own lists. */
   parked?: boolean;
+  /** Tagged `#in-progress`: started, listed right after the Key items. */
+  inProgress?: boolean;
 }
 
 const PARKED_RE = /(?:^|\s)#parked(?![\w/-])/i;
+export const IN_PROGRESS_RE = /(?:^|\s)#in-progress(?![\w/-])/i;
 const DUE_RE = /\s*(?:📅\s*(\d{4}-\d{2}-\d{2})|\[due::\s*(\d{4}-\d{2}-\d{2})\s*\])/u;
 const OWNER_RE = /(?:^|\s)@(?:\[\[([^\]|]+)(?:\|[^\]]*)?\]\]|([\p{L}\p{N}_.-]+))/gu;
 const ROLE_OWNER_RE = /\(owner:\s*([^)]+)\)/i;
@@ -67,7 +70,7 @@ export function parseTaskMeta(text: string): TaskMeta {
   const doneOn = text.match(/✅\s*(\d{4}-\d{2}-\d{2})/u)?.[1];
   const created = text.match(/➕\s*(\d{4}-\d{2}-\d{2})/u)?.[1];
   return {
-    text: text.replace(DUE_RE, "").replace(OTHER_MARKS_RE, "").replace(PARKED_RE, " ").replace(/\s+/g, " ").trim(),
+    text: text.replace(DUE_RE, "").replace(OTHER_MARKS_RE, "").replace(PARKED_RE, " ").replace(IN_PROGRESS_RE, " ").replace(/\s+/g, " ").trim(),
     owner: owners[0],
     owners,
     due: due ? due[1] ?? due[2] : undefined,
@@ -75,6 +78,7 @@ export function parseTaskMeta(text: string): TaskMeta {
     ...(doneOn ? { doneOn } : {}),
     ...(created ? { created } : {}),
     ...(PARKED_RE.test(text) ? { parked: true } : {}),
+    ...(IN_PROGRESS_RE.test(text) ? { inProgress: true } : {}),
   };
 }
 
@@ -445,7 +449,7 @@ export function singleWordNames(value: string): string[] {
 export function withDueDate(line: string, date: string): string {
   if (/📅\s*\d{4}-\d{2}-\d{2}/u.test(line)) return line.replace(/📅\s*\d{4}-\d{2}-\d{2}/u, `📅 ${date}`);
   if (/\[due::\s*\d{4}-\d{2}-\d{2}\s*\]/.test(line)) return line.replace(/\[due::\s*\d{4}-\d{2}-\d{2}\s*\]/, `[due:: ${date}]`);
-  const tag = line.match(/\s+#parked(?![\w/-])\s*$/i);
+  const tag = line.match(/(?:\s+#(?:parked|in-progress)(?![\w/-]))+\s*$/i);
   return tag ? `${line.slice(0, tag.index)} 📅 ${date}${tag[0]}` : `${line.replace(/\s+$/, "")} 📅 ${date}`;
 }
 

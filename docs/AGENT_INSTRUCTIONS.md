@@ -100,7 +100,7 @@ The plugin can keep an up-to-date list of every open action item in a file your 
 In Gemini Enterprise, create a scheduled action (or a Gem you run each morning) that reads that file, with instructions such as:
 
 ```text
-Each weekday at 7 AM, read "Open Items.md" in my Obsidian Briefing folder on Google Drive. It lists my open action items: ⭐ Key, Overdue, Due in the next 7 days, Due later, No due date, Waiting on others (by person) and Done in the last 7 days, with each item's due date, priority, meeting, account and age. Email me a short summary with:
+Each weekday at 7 AM, read "Open Items.md" in my Obsidian Briefing folder on Google Drive. It lists my open action items: ⭐ Key, ▶️ In progress, Overdue, Due in the next 7 days, Due later, No due date, Waiting on others (by person) and Done in the last 7 days, with each item's due date, priority, meeting, account and age. Email me a short summary with:
 1. The 5 items I should do today, and why each (Key and overdue first, then due soon, then anything for a customer that's waiting).
 2. Everything overdue, oldest first.
 3. Who I should chase today: people under Waiting on others whose items are overdue or more than 14 days old.
