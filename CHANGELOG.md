@@ -7,6 +7,20 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [Unreleased]
+
+### Changed
+
+**Your items lists your ⭐ Key items, with a setting to list overdue ones instead**
+The Your items box at the top of Today's meetings now lists your Key items (started ones first), then the other items in progress, and its counts lead with Key and in progress. To go back to overdue and due today first, set **Your items box shows** to **Overdue and due today first** in the settings.
+
+### Fixed
+
+**Today's meetings no longer shows up twice in the sidebar**
+An extra copy of the Today's meetings panel (or of My items) left by an earlier start or plugin update is closed when Obsidian starts.
+
+---
+
 ## [6.27.1] – 2026-12-29
 
 ### Added

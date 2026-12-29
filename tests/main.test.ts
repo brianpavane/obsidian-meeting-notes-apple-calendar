@@ -1748,3 +1748,26 @@ test("Open Items.md is only rewritten when something besides its time stamp chan
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("at startup an extra copy of a panel, left by an earlier start or update, is closed", () => {
+  const app = createMemoryApp();
+  const closed: string[] = [];
+  const leaf = (name: string) => ({ detach: () => closed.push(name) });
+  const leaves = [leaf("first"), leaf("second"), leaf("third")];
+  (app.workspace as Record<string, unknown>).getLeavesOfType = (type: string) => (type === "calendar-notes-today" ? leaves : []);
+  const plugin = createPlugin(app);
+  plugin.closeExtraLeaves("calendar-notes-today");
+  plugin.closeExtraLeaves("calendar-notes-my-items");
+  assert.deepEqual(closed, ["second", "third"]);
+});
+
+test("the Your items box setting defaults to Key items, and a bad value falls back to it", async () => {
+  const app = createMemoryApp();
+  const plugin = createPlugin(app);
+  plugin.loadData = async () => ({ yourItemsFocus: "everything" });
+  await plugin.loadSettings();
+  assert.equal(plugin.settings.yourItemsFocus, "key");
+  plugin.loadData = async () => ({ yourItemsFocus: "due" });
+  await plugin.loadSettings();
+  assert.equal(plugin.settings.yourItemsFocus, "due");
+});

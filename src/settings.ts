@@ -62,6 +62,8 @@ export interface GoogleCalendarSettings {
   openTodayOnStartup: boolean;
   /** Keep My items open as a pinned tab beside your notes, opened when Obsidian starts. */
   keepItemsTabOpen: boolean;
+  /** What the Today panel's Your items box lists: Key and In progress items, or what's overdue and due today. */
+  yourItemsFocus: "key" | "due";
   /** Vault path of a template note; empty = built-in template. */
   templatePath: string;
   datePosition: "before" | "after";
@@ -141,6 +143,7 @@ export const DEFAULT_SETTINGS: GoogleCalendarSettings = {
   showStatusBar: true,
   openTodayOnStartup: true,
   keepItemsTabOpen: true,
+  yourItemsFocus: "key",
   templatePath: "",
   datePosition: "before",
   daysAhead: 7,
@@ -1041,6 +1044,21 @@ export class GoogleCalendarSettingTab extends PluginSettingTab {
           .onChange(async (value) => {
             this.plugin.settings.openTodayOnStartup = value;
             await this.plugin.saveSettings();
+          })
+      );
+
+    new Setting(containerEl)
+      .setName("Your items box shows")
+      .setDesc("Which items the Your items box at the top of Today's meetings lists. Its counts always show overdue, due today, Key and in progress, and All my items has the rest.")
+      .addDropdown((dropdown) =>
+        dropdown
+          .addOption("key", "⭐ Key and ▶️ In progress items")
+          .addOption("due", "Overdue and due today first")
+          .setValue(this.plugin.settings.yourItemsFocus)
+          .onChange(async (value) => {
+            this.plugin.settings.yourItemsFocus = value === "due" ? "due" : "key";
+            await this.plugin.saveSettings();
+            this.plugin.refreshTodayViews();
           })
       );
 

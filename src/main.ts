@@ -339,6 +339,7 @@ export default class GoogleCalendarPlugin extends Plugin {
       noteAction: (event, action) => this.meetingNoteAction(event, action),
       openSeries: (event) => this.openSeriesNote(event.id, event.summary?.trim() || "Untitled Event"),
       items: this.itemsHost,
+      itemsFocus: () => this.settings.yourItemsFocus,
       meetingItems: (events) => this.meetingItems(events),
       more: [
         ["My Day", () => this.openMyDay()],
@@ -439,6 +440,8 @@ export default class GoogleCalendarPlugin extends Plugin {
     }));
     this.app.workspace.onLayoutReady(refreshActions);
     this.app.workspace.onLayoutReady(() => {
+      this.closeExtraLeaves(TODAY_VIEW);
+      this.closeExtraLeaves(MY_ITEMS_VIEW);
       if (this.settings.openTodayOnStartup) void this.showTodayInBackground();
       if (this.settings.keepItemsTabOpen) void this.showItemsTabInBackground();
     });
@@ -1459,7 +1462,18 @@ export default class GoogleCalendarPlugin extends Plugin {
     await this.app.workspace.getLeaf(false).openFile(file as TFile);
   }
 
-  /** Show one of the plugin's sidebar views, opening it in the right sidebar if needed. */
+  /** Close all but the first open copy of a view, left by an earlier start or update. */
+  closeExtraLeaves(type: string): void {
+    for (const leaf of this.app.workspace.getLeavesOfType(type).slice(1)) leaf.detach();
+  }
+
+  /** Redraw the open Today's meetings panels, after a setting they show changes. */
+  refreshTodayViews(): void {
+    for (const leaf of this.app.workspace.getLeavesOfType(TODAY_VIEW)) {
+      if (leaf.view instanceof TodayView) leaf.view.render();
+    }
+  }
+
   /** Open Today's meetings in the right sidebar without taking focus, unless it is already open. */
   async showTodayInBackground(): Promise<void> {
     if (this.app.workspace.getLeavesOfType(TODAY_VIEW).length > 0) return;
@@ -1467,6 +1481,7 @@ export default class GoogleCalendarPlugin extends Plugin {
     if (leaf) await leaf.setViewState({ type: TODAY_VIEW, active: false });
   }
 
+  /** Show one of the plugin's sidebar views, opening it in the right sidebar if needed. */
   async openSidebarView(type: string): Promise<void> {
     const existing = this.app.workspace.getLeavesOfType(type)[0];
     const leaf = existing ?? this.app.workspace.getRightLeaf(false);
@@ -1656,6 +1671,7 @@ export default class GoogleCalendarPlugin extends Plugin {
     }
     if (typeof merged.lastWrapUpReminder !== "string") merged.lastWrapUpReminder = DEFAULT_SETTINGS.lastWrapUpReminder;
     if (typeof merged.keepItemsTabOpen !== "boolean") merged.keepItemsTabOpen = DEFAULT_SETTINGS.keepItemsTabOpen;
+    if (merged.yourItemsFocus !== "key" && merged.yourItemsFocus !== "due") merged.yourItemsFocus = DEFAULT_SETTINGS.yourItemsFocus;
     if (typeof merged.openTodayOnStartup !== "boolean") {
       merged.openTodayOnStartup = DEFAULT_SETTINGS.openTodayOnStartup;
     }

@@ -147,6 +147,7 @@ Full API access. Required for shared/workspace calendars or precise filtering.
 | Link to daily note | On | Link each meeting note to that day's daily note, using your Daily Notes format and folder |
 | Show next meeting in status bar | On | Show the meeting in progress or coming up next at the bottom of the window; click it to join |
 | Open Today's meetings at startup | On | Open the **Today's meetings** panel, with its **Join** buttons, in the right sidebar when Obsidian starts (if it isn't already open) |
+| Your items box shows | ⭐ Key and ▶️ In progress items | What the **Your items** box at the top of the Today panel lists: your ⭐ Key items (started ones first), then the other items in progress; or **Overdue and due today first**. Its counts show overdue, due today, Key and in progress either way |
 | Keep My items open in a tab | On | Open **My items** as a pinned tab beside your notes when Obsidian starts, so your whole list is always one tab away |
 | Date position in filename | Before | `2026-01-15 - Meeting Name.md` or `Meeting Name - 2026-01-15.md` |
 
@@ -475,7 +476,7 @@ Click **Dashboard** in the **More** line at the bottom of the Today panel (or ru
 
 ### My items
 
-The **Your items** box at the top of the Today panel shows what needs attention now: how many items are overdue, due today, marked ⭐ **Key** and ▶️ **In progress**, then up to five of them — overdue first, then due today, then Key, then In progress. When nothing is urgent it says so in one line. Tick an item to check it off in its note; click its text to open the note at that line; click **⋯** to change it. Under them:
+The **Your items** box at the top of the Today panel shows what needs attention now: how many items are marked ⭐ **Key** and ▶️ **In progress**, overdue and due today, then up to five of them — your Key items (started ones first), then the other items in progress. To list overdue and due-today items first instead, set **Your items box shows** to **Overdue and due today first** in the settings. When there's nothing to list it says so in one line. Tick an item to check it off in its note; click its text to open the note at that line; click **⋯** to change it. Under them:
 
 - **+ Add a to-do…** — type a to-do and press **Enter** to add it to `My To-Dos.md`. End it with a due date (`today`, `tomorrow`, a weekday such as `fri` or `saturday`, `next week`, `1/15` or `2027-01-15`) and a priority (`!key`, `!high`, `!medium`, `!low`, `!someday`): `Call Bob re contract fri !key`. Only words at the end are read, so "Plan Monday offsite" keeps its Monday. The **⋯** beside the box opens the full form, with a source (email or chat) and a link back to the message.
 - **All my items** switches to your whole list, in its own pinned tab beside your notes (kept open from startup unless you turn off **Keep My items open in a tab**): ⭐ Key, ▶️ In progress, Overdue, Today, Next 7 days, Later, No date (by priority, newest first) and Someday. **Waiting on others** shows what other people owe you, by person. It has the same quick-add box.

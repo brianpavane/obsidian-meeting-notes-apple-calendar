@@ -12,7 +12,7 @@
 import { App, debounce, ItemView, Modal, Setting, setIcon, TFile, WorkspaceLeaf } from "obsidian";
 import type { CalendarEvent } from "./calendarApi";
 import { joinUrl } from "./noteCreator";
-import { itemCounts, myItems, urgentItems, type MyItem } from "./myItems";
+import { itemCounts, keyItems, myItems, urgentItems, type MyItem } from "./myItems";
 import { renderItemRow, renderQuickAdd, type ItemsHost, type QuickAddState } from "./myItemsView";
 
 export const TODAY_VIEW = "calendar-notes-today";
@@ -101,6 +101,8 @@ export interface TodayHost {
   items: ItemsHost;
   /** Pages the "More" line at the bottom links to: label and what it opens. */
   more: Array<[string, () => unknown]>;
+  /** What the Your items box lists: Key and In progress items, or overdue and due today first. */
+  itemsFocus(): "key" | "due";
   /** How many items are open with each meeting's people (and how many of those are overdue), by event ID. */
   meetingItems(events: CalendarEvent[]): Promise<Map<string, MeetingItems>>;
 }
@@ -337,20 +339,28 @@ export class TodayView extends ItemView {
     }
     const today = items.today();
     const counts = itemCounts(this.mine, today);
+    const keyFirst = this.host.itemsFocus() === "key";
     const chips = head.createDiv({ cls: "cal-notes-your-items-counts" });
+    const keyChips = () => {
+      if (counts.key > 0) chips.createSpan({ cls: "cal-notes-chip is-key", text: `⭐ ${counts.key} key` });
+      if (counts.inProgress > 0) chips.createSpan({ cls: "cal-notes-chip is-in-progress", text: `▶️ ${counts.inProgress} in progress` });
+    };
+    if (keyFirst) keyChips();
     if (counts.overdue > 0) chips.createSpan({ cls: "cal-notes-chip is-overdue", text: `${counts.overdue} overdue` });
     if (counts.dueToday > 0) chips.createSpan({ cls: "cal-notes-chip is-today", text: `${counts.dueToday} due today` });
-    if (counts.key > 0) chips.createSpan({ cls: "cal-notes-chip is-key", text: `⭐ ${counts.key} key` });
-    if (counts.inProgress > 0) chips.createSpan({ cls: "cal-notes-chip is-in-progress", text: `▶️ ${counts.inProgress} in progress` });
+    if (!keyFirst) keyChips();
 
-    const { shown, more } = urgentItems(this.mine, today);
+    const { shown, more } = keyFirst ? keyItems(this.mine) : urgentItems(this.mine, today);
     const changed = () => void this.loadItems();
     if (shown.length === 0) {
-      box.createDiv({ cls: "cal-notes-all-clear", text: "✓ Nothing overdue, due today, Key or in progress." });
+      box.createDiv({
+        cls: "cal-notes-all-clear",
+        text: keyFirst ? "No ⭐ Key or ▶️ in-progress items. Mark one from its ⋯ menu in All my items." : "✓ Nothing overdue, due today, Key or in progress.",
+      });
     }
     for (const item of shown) renderItemRow(box, this.app, items, item, changed, false);
     if (more > 0) {
-      const link = box.createEl("a", { cls: "cal-notes-more-items", text: `+ ${more} more needing attention` });
+      const link = box.createEl("a", { cls: "cal-notes-more-items", text: keyFirst ? `+ ${more} more Key and in progress` : `+ ${more} more needing attention` });
       link.addEventListener("click", () => items.openAllItems());
     }
     renderQuickAdd(box, items, changed, this.quickAdd);

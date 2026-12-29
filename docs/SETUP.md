@@ -60,6 +60,7 @@ Open **Settings → Meeting Notes for Apple Calendar**. Recommended values:
 | Link to daily note | On | Each day's daily note lists that day's meetings in its backlinks |
 | Show next meeting in status bar | On | One click to open the note and join |
 | Open Today's meetings at startup | On | The Today panel, with Join buttons, opens in the right sidebar |
+| Your items box shows | ⭐ Key and ▶️ In progress items | The Today panel's Your items box lists Key items, then items in progress; or overdue and due today first |
 
 ### Krisp Transcripts
 

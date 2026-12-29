@@ -6,6 +6,7 @@ import {
   editTask,
   itemCounts,
   itemSections,
+  keyItems,
   myItems,
   ownerSections,
   parseQuickAdd,
@@ -94,6 +95,21 @@ test("In progress items come right after Key: their own section, the Today box a
   assert.deepEqual(texts(urgentItems(mine, TODAY).shown), ["Review contract", "Call the lawyer", "Send pricing", "Draft the plan"]);
   assert.equal(itemCounts(mine, TODAY).inProgress, 3);
   assert.equal(parseTaskMeta("Draft the plan #in-progress #from-email").text, "Draft the plan #from-email");
+});
+
+test("keyItems lists Key items (started first), then the other items in progress, and nothing else", () => {
+  const list = myItems([
+    meeting("Weekly Sync", "2026-12-21T09:00", [
+      "Reply to John 📅 2026-12-26",
+      "Send pricing 🔺 📅 2026-12-30",
+      "Call the lawyer 🔺 📅 2027-01-05 #in-progress/2026-12-20",
+      "Draft the plan ⏫ #in-progress",
+      "Review contract 📅 2027-01-02 #in-progress",
+    ]),
+  ], []);
+  assert.deepEqual(texts(keyItems(list).shown), ["Call the lawyer", "Send pricing", "Review contract", "Draft the plan"]);
+  assert.deepEqual(keyItems(list, 3).more, 1);
+  assert.deepEqual(keyItems(myItems(meetings, ["Me Myself"])).shown.map((i) => i.meta.text), ["Send pricing"]);
 });
 
 test("an In progress tag can carry its start date, and the days are counted from it", () => {

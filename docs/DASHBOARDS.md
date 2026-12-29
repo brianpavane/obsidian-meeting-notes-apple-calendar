@@ -178,7 +178,9 @@ The items are plain bullets linking to the meeting each came from; tick them off
 
 ### Your items, in the Today panel
 
-The box at the top of Today's meetings shows how many of your items are **overdue**, **due today**, marked **⭐ Key** and **▶️ In progress**, then up to five of them: overdue first (longest overdue first), then due today, then Key, then In progress. When nothing is urgent it says **✓ Nothing overdue, due today, Key or in progress.**
+The box at the top of Today's meetings shows how many of your items are marked **⭐ Key** and **▶️ In progress**, **overdue** and **due today**, then up to five of them: your Key items (started ones first, then soonest due), then the other items in progress. When there are none it says so and points you to the ⋯ menu.
+
+To list what's overdue and due today first instead, set **Your items box shows** to **Overdue and due today first** in the settings: then it's overdue (longest overdue first), due today, Key, then In progress, and when nothing is urgent it says **✓ Nothing overdue, due today, Key or in progress.**
 
 - **Tick** an item to check it off in its note.
 - **Click its text** to open its note at that line.

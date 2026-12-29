@@ -93,6 +93,18 @@ export function urgentItems(items: MyItem[], today: string, size = 5): { shown: 
   return { shown: all.slice(0, size), more: Math.max(0, all.length - size) };
 }
 
+/**
+ * The Key items (started ones first, then soonest due), then the other
+ * items in progress (soonest due first), for the Today panel's Key setting.
+ * At most `size`; `more` is how many didn't fit.
+ */
+export function keyItems(items: MyItem[], size = 5): { shown: MyItem[]; more: number } {
+  const key = items.filter((i) => isKey(i.meta)).sort(startedFirst);
+  const started = items.filter((i) => isInProgress(i.meta) && !isKey(i.meta)).sort(byDue);
+  const all = [...key, ...started];
+  return { shown: all.slice(0, size), more: Math.max(0, all.length - size) };
+}
+
 export interface ItemSection {
   label: string;
   items: MyItem[];
