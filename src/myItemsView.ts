@@ -6,7 +6,7 @@
  * park, won't do, open in note) and the quick-add box.
  */
 
-import { App, debounce, ItemView, Menu, Modal, Notice, Setting, setIcon, TFile, ViewStateResult, WorkspaceLeaf } from "obsidian";
+import { App, debounce, ItemView, MarkdownView, Menu, Modal, Notice, Setting, setIcon, TFile, ViewStateResult, WorkspaceLeaf } from "obsidian";
 import { cancelTask, completeTask, isMine, parkTask, type MeetingTasks, type Priority } from "./actionItems";
 import {
   dueLabel,
@@ -104,9 +104,13 @@ class AssignModal extends Modal {
   }
 }
 
-/** Open the item's note at its line. */
+/** Open the item's note at its line, in the note tab last used (not the My items tab), or a new tab. */
 export function openItem(app: App, item: MyItem): void {
-  void app.workspace.getLeaf(false).openFile(item.meeting.file, { eState: { line: item.task.line } });
+  const recent = app.workspace.getMostRecentLeaf();
+  const leaf = recent?.view instanceof MarkdownView
+    ? recent
+    : app.workspace.getLeavesOfType("markdown").find((l) => l.getRoot() === app.workspace.rootSplit) ?? app.workspace.getLeaf("tab");
+  void leaf.openFile(item.meeting.file, { eState: { line: item.task.line } });
 }
 
 /** The ⋯ menu of an item. `changed` runs after a change is saved. */

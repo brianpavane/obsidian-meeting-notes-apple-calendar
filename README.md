@@ -147,6 +147,7 @@ Full API access. Required for shared/workspace calendars or precise filtering.
 | Link to daily note | On | Link each meeting note to that day's daily note, using your Daily Notes format and folder |
 | Show next meeting in status bar | On | Show the meeting in progress or coming up next at the bottom of the window; click it to join |
 | Open Today's meetings at startup | On | Open the **Today's meetings** panel, with its **Join** buttons, in the right sidebar when Obsidian starts (if it isn't already open) |
+| Keep My items open in a tab | On | Open **My items** as a pinned tab beside your notes when Obsidian starts, so your whole list is always one tab away |
 | Date position in filename | Before | `2026-01-15 - Meeting Name.md` or `Meeting Name - 2026-01-15.md` |
 
 ### Calendar View (event picker)
@@ -477,7 +478,7 @@ Click **Dashboard** in the **More** line at the bottom of the Today panel (or ru
 The **Your items** box at the top of the Today panel shows what needs attention now: how many items are overdue, due today and marked ⭐ **Key**, then up to five of them — overdue first, then due today, then Key. When nothing is urgent it says so in one line. Tick an item to check it off in its note; click its text to open the note at that line; click **⋯** to change it. Under them:
 
 - **+ Add a to-do…** — type a to-do and press **Enter** to add it to `My To-Dos.md`. End it with a due date (`today`, `tomorrow`, a weekday such as `fri` or `saturday`, `next week`, `1/15` or `2027-01-15`) and a priority (`!key`, `!high`, `!medium`, `!low`, `!someday`): `Call Bob re contract fri !key`. Only words at the end are read, so "Plan Monday offsite" keeps its Monday. The **⋯** beside the box opens the full form, with a source (email or chat) and a link back to the message.
-- **All my items** opens your whole list in the main pane, like a note: ⭐ Key, Overdue, Today, Next 7 days, Later, No date (by priority, newest first) and Someday. **Waiting on others** shows what other people owe you, by person. It has the same quick-add box.
+- **All my items** switches to your whole list, in its own pinned tab beside your notes (kept open from startup unless you turn off **Keep My items open in a tab**): ⭐ Key, Overdue, Today, Next 7 days, Later, No date (by priority, newest first) and Someday. **Waiting on others** shows what other people owe you, by person. It has the same quick-add box.
 
 Every item's **⋯** menu sets its priority (⭐ Key, High, Medium, Low, Someday or none), its due date (today, tomorrow, next Monday, a date you pick, or none) and who owns it (**Assign to me**, or someone from that meeting or anyone else), parks it, marks it **Won't do**, or opens it in its note. A change edits only that item's line in its meeting note (or `My To-Dos.md`), in the Tasks plugin's format: ⭐ Key is its highest priority, `🔺`. Items list as yours when they name you (**Your name** in the settings) or no one; parked items stay off your list.
 

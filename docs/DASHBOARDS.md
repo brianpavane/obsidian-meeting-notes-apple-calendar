@@ -5,7 +5,7 @@ The plugin gives you seven dashboards, all reached from the **Today's meetings**
 | Dashboard | What it answers | Where it appears |
 |---|---|---|
 | **Today's meetings** | "What's on today, and how do I get into the next one?" | A panel in the **right sidebar** |
-| **My items** | "What did I promise to do, in any meeting? What's overdue? What does Bob owe me?" | The **Your items** box at the top of Today's meetings, and the full list in the **main editor area**, like a note |
+| **My items** | "What did I promise to do, in any meeting? What's overdue? What does Bob owe me?" | The **Your items** box at the top of Today's meetings, and the full list in a pinned tab beside your notes, in the **main editor area** |
 | **Meetings dashboard** | "What meetings do I have coming up, and what did I have last week?" | A table that opens in the **main editor area**, like a note |
 | **Meeting tracker** | "Across everything: what's overdue, what's due this week, what's open per customer and per person, what did we decide?" | A note, `Meeting Tracker.md`, in the **main editor area** |
 | **Weekly review** | "How did this week go, and what carries into next week?" | A note per week in `Weekly Reviews`, in the **main editor area** |
@@ -190,7 +190,7 @@ The box at the top of Today's meetings shows how many of your items are **overdu
 
 ### All my items
 
-Opens in the **main editor area**, in place of the note you were on, like opening a note (go back with Obsidian's back arrow, or click a meeting). Your items are in sections, each item once: **⭐ Key**, **Overdue**, **Today**, **Next 7 days**, **Later**, **No date** (by priority, newest first) and **Someday**. Each row has the same checkbox, text link and **⋯** menu, plus the meeting it came from. **Waiting on others** at the top switches to what other people owe you, grouped by person (set **Your name** in the settings for this). The quick-add box is there too. The list updates as you edit notes.
+Lives in its own **pinned tab** in the main editor area, beside your note tabs. It opens by itself when Obsidian starts (turn that off with **Keep My items open in a tab** in the settings), and **All my items** switches to it. Clicking an item opens its note in your note tab, so My items stays put. Your items are in sections, each item once: **⭐ Key**, **Overdue**, **Today**, **Next 7 days**, **Later**, **No date** (by priority, newest first) and **Someday**. Each row has the same checkbox, text link and **⋯** menu, plus the meeting it came from. **Waiting on others** at the top switches to what other people owe you, grouped by person (set **Your name** in the settings for this). The quick-add box is there too. The list updates as you edit notes.
 
 Every change goes into the item's own line in its meeting note (or `My To-Dos.md`), in the Tasks plugin's format, and nothing else in the note is touched.
 

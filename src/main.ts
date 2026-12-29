@@ -440,6 +440,7 @@ export default class GoogleCalendarPlugin extends Plugin {
     this.app.workspace.onLayoutReady(refreshActions);
     this.app.workspace.onLayoutReady(() => {
       if (this.settings.openTodayOnStartup) void this.showTodayInBackground();
+      if (this.settings.keepItemsTabOpen) void this.showItemsTabInBackground();
     });
 
     this.addSettingTab(new GoogleCalendarSettingTab(this.app, this));
@@ -1253,14 +1254,26 @@ export default class GoogleCalendarPlugin extends Plugin {
     }
   }
 
-  /** Open My items in the main pane, like a note (or show it, if it's open). */
+  /** Show My items in its own pinned tab beside the notes, opening one if needed. */
   async openAllItems(): Promise<void> {
     const existing = this.app.workspace.getLeavesOfType(MY_ITEMS_VIEW)[0];
     if (existing) {
       this.app.workspace.setActiveLeaf(existing, { focus: true });
       return;
     }
-    await this.app.workspace.getLeaf(false).setViewState({ type: MY_ITEMS_VIEW, active: true });
+    const leaf = this.app.workspace.getLeaf("tab");
+    await leaf.setViewState({ type: MY_ITEMS_VIEW, active: true });
+    leaf.setPinned(true);
+  }
+
+  /** Open My items as a pinned tab beside the notes without switching to it, unless it's already open. */
+  async showItemsTabInBackground(): Promise<void> {
+    if (this.app.workspace.getLeavesOfType(MY_ITEMS_VIEW).length > 0) return;
+    const previous = this.app.workspace.getMostRecentLeaf();
+    const leaf = this.app.workspace.getLeaf("tab");
+    await leaf.setViewState({ type: MY_ITEMS_VIEW, active: false });
+    leaf.setPinned(true);
+    if (previous && previous !== leaf) this.app.workspace.setActiveLeaf(previous, { focus: false });
   }
 
   /** Add a to-do from the quick-add box's shorthand. */
@@ -1642,6 +1655,7 @@ export default class GoogleCalendarPlugin extends Plugin {
       merged.wrapUpReminderTime = DEFAULT_SETTINGS.wrapUpReminderTime;
     }
     if (typeof merged.lastWrapUpReminder !== "string") merged.lastWrapUpReminder = DEFAULT_SETTINGS.lastWrapUpReminder;
+    if (typeof merged.keepItemsTabOpen !== "boolean") merged.keepItemsTabOpen = DEFAULT_SETTINGS.keepItemsTabOpen;
     if (typeof merged.openTodayOnStartup !== "boolean") {
       merged.openTodayOnStartup = DEFAULT_SETTINGS.openTodayOnStartup;
     }

@@ -60,6 +60,8 @@ export interface GoogleCalendarSettings {
   showStatusBar: boolean;
   /** Open the Today's meetings panel in the right sidebar when Obsidian starts, if it isn't open. */
   openTodayOnStartup: boolean;
+  /** Keep My items open as a pinned tab beside your notes, opened when Obsidian starts. */
+  keepItemsTabOpen: boolean;
   /** Vault path of a template note; empty = built-in template. */
   templatePath: string;
   datePosition: "before" | "after";
@@ -138,6 +140,7 @@ export const DEFAULT_SETTINGS: GoogleCalendarSettings = {
   dailyNoteLink: true,
   showStatusBar: true,
   openTodayOnStartup: true,
+  keepItemsTabOpen: true,
   templatePath: "",
   datePosition: "before",
   daysAhead: 7,
@@ -1038,6 +1041,19 @@ export class GoogleCalendarSettingTab extends PluginSettingTab {
           .onChange(async (value) => {
             this.plugin.settings.openTodayOnStartup = value;
             await this.plugin.saveSettings();
+          })
+      );
+
+    new Setting(containerEl)
+      .setName("Keep My items open in a tab")
+      .setDesc("Open My items, your whole list of action items, as a pinned tab beside your notes when Obsidian starts, so it's always one click away.")
+      .addToggle((toggle) =>
+        toggle
+          .setValue(this.plugin.settings.keepItemsTabOpen)
+          .onChange(async (value) => {
+            this.plugin.settings.keepItemsTabOpen = value;
+            await this.plugin.saveSettings();
+            if (value) await this.plugin.showItemsTabInBackground();
           })
       );
 
