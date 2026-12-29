@@ -93,6 +93,24 @@ Running step 4 again (say, after asking the assistant to correct something) is s
 
 You can also give the assistant a transcript some other way (from Google Drive or OneDrive, or pasted on its own). It then works out the title, date and participants from the dialogue itself.
 
+## A daily email from Open Items
+
+The plugin can keep an up-to-date list of every open action item in a file your assistant can read: set **Copy the Daily Briefing to** in the plugin's settings to a folder Google Drive for desktop syncs, and `Open Items.md` appears there, rewritten whenever your items change and each night. It always has the same name and place, so a scheduled run can read it.
+
+In Gemini Enterprise, create a scheduled action (or a Gem you run each morning) that reads that file, with instructions such as:
+
+```text
+Each weekday at 7 AM, read "Open Items.md" in my Obsidian Briefing folder on Google Drive. It lists my open action items: ⭐ Key, Overdue, Due in the next 7 days, Due later, No due date, Waiting on others (by person) and Done in the last 7 days, with each item's due date, priority, meeting, account and age. Email me a short summary with:
+1. The 5 items I should do today, and why each (Key and overdue first, then due soon, then anything for a customer that's waiting).
+2. Everything overdue, oldest first.
+3. Who I should chase today: people under Waiting on others whose items are overdue or more than 14 days old.
+4. Up to 5 items to drop or put off: old items with no due date and no priority, and anything I keep not doing.
+5. One line on what I got done in the last 7 days.
+Keep it short and scannable. Quote each item's wording exactly, so I can find it in Obsidian.
+```
+
+Change the time, folder name and rules to suit. The plugin only writes the file on your Mac; Google Drive syncs it and Gemini sends the email, so nothing in Obsidian goes online. Make your changes in Obsidian (the Today panel's **Your items**, or **All my items**); the email is a summary, not a place to tick things off.
+
 ## Instructions
 
 Copy everything inside this box — from `# Role & Operational Philosophy` to the end — into your Gemini Enterprise agent's instructions. The names in it (John Smith, ABC Corp, Jane Doe, XYZ Inc, Project Atlas) are only examples. You don't need to fill in your own name, because the agent reads it from the `Me:` line the plugin sends. For better results, replace the example terms under **Domain-Specific Vocabulary** with your company's product names and acronyms, and the wiki-link examples with your own customers and projects:

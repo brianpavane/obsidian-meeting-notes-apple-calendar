@@ -7,6 +7,32 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [Unreleased]
+
+### Added
+
+**Your items, at the top of Today's meetings**
+The Today panel now starts with a **Your items** box: how many of your items are overdue, due today and marked ⭐ Key, then up to five of them, overdue first. Tick one to check it off in its note, click it to open the note at that line, or use its **⋯** menu. When nothing is urgent it says so in one line. Each meeting in the panel also says how many items are open with its people (the same ones as its Meeting Brief), in red when any are overdue.
+
+**All my items, and ⭐ Key items that stay on top**
+**All my items** opens your whole list in the main pane, like a note. It's in sections: ⭐ Key, Overdue, Today, Next 7 days, Later, No date and Someday. **Waiting on others** shows what people owe you, by person. Every item's **⋯** menu sets its priority (⭐ Key, High, Medium, Low, Someday), its due date (today, tomorrow, next Monday or a date you pick) and its owner, or parks it, drops it or opens its note. Changes go into the item's own line in its meeting note, in the Tasks plugin's format; Key is its highest priority, 🔺.
+
+**Add a to-do as you type**
+Type a to-do into **+ Add a to-do…** in Your items or My items and press Enter. End it with a date and a priority to set them: `Call Bob re contract fri !key`, `Renew badge next week`, `Taxes 1/15 !high`. Only words at the very end are read. The full form now offers ⭐ Key too.
+
+**Open Items for Gemini**
+When **Copy the Daily Briefing to** is set, the plugin also writes `Open Items.md` to that folder. It lists every open item: your Key, overdue, upcoming and undated items, what others owe you, and what got done in the last 7 days. It's rewritten whenever your items change, always under the same name, so a scheduled Gemini run can read it and email you a summary. Ready-made instructions are in `docs/AGENT_INSTRUCTIONS.md`.
+
+### Changed
+
+**One ribbon button instead of nine**
+The left ribbon now has just the calendar-with-clock button, which opens Today's meetings. My Day, the Tracker, this week's review, the dashboard and insights are in a **More** line at the bottom of that panel, and every command still works.
+
+**"Open meeting action items" is now "Open my items"**
+The command opens All my items. Hotkeys keep working. The old action items sidebar panel still works if you have it open, but it no longer has a ribbon button.
+
+---
+
 ## [6.26.1] – 2026-11-03
 
 ### Fixed

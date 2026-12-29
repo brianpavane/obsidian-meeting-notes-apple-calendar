@@ -120,7 +120,7 @@ export interface ActionItem {
   people?: string[];
   /** A role or team that owns the task, written as `(owner: …)`. */
   role?: string;
-  priority?: "High" | "Medium" | "Low" | "Someday";
+  priority?: "Key" | "High" | "Medium" | "Low" | "Someday";
   /** YYYY-MM-DD */
   due?: string;
   /** Text already in the assistant's own task format (short replies). */
@@ -527,7 +527,7 @@ export function parseReply(text: string): AssistantReply | undefined {
 }
 
 /** The Tasks plugin's priority markers. */
-const PRIORITY_MARK = { High: "⏫", Medium: "🔼", Low: "🔽", Someday: "⏬" } as const;
+const PRIORITY_MARK = { Key: "🔺", High: "⏫", Medium: "🔼", Low: "🔽", Someday: "⏬" } as const;
 
 /**
  * An action item as a task line, in the Tasks plugin's format: owner in the

@@ -79,6 +79,15 @@ export function parseTaskMeta(text: string): TaskMeta {
 }
 
 const PRIORITY_RANK: Record<Priority, number> = { highest: 0, high: 1, medium: 2, low: 4, lowest: 5 };
+/** How each priority is shown; the highest is "Key", kept at the top of the user's lists. */
+export const PRIORITY_LABEL: Record<Priority, string> = {
+  highest: "⭐ Key",
+  high: "High",
+  medium: "Medium",
+  low: "Low",
+  lowest: "Someday",
+};
+
 /** Sort key: no priority ranks between medium and low, as in the Tasks plugin. */
 export const priorityRank = (p: Priority | undefined) => (p ? PRIORITY_RANK[p] : 3);
 
@@ -362,7 +371,7 @@ export class ActionItemsView extends ItemView {
         body.createSpan({ text: row.meta.text });
         const details = body.createDiv({ cls: "cal-notes-item-meta" });
         if (row.meta.priority) {
-          const label = row.meta.priority === "lowest" ? "Someday" : row.meta.priority[0].toUpperCase() + row.meta.priority.slice(1);
+          const label = PRIORITY_LABEL[row.meta.priority];
           details.createSpan({ cls: `cal-notes-priority is-${row.meta.priority}`, text: label });
         }
         if (row.meta.parked) details.createSpan({ cls: "cal-notes-parked", text: "Parked" });

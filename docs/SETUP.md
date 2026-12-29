@@ -116,11 +116,11 @@ Install **Tasks** from **Settings → Community plugins → Browse**. Two settin
 
 ## 7. A typical day
 
-1. **Morning** — open **Today's meetings** (ribbon: calendar with clock). Notes for today's meetings already exist.
+1. **Morning** — look at **Today's meetings** in the right sidebar (it opens with Obsidian; ribbon: calendar with clock). Notes for today's meetings already exist, and **Your items** at the top shows what's overdue, due today and ⭐ Key.
 2. **Before a meeting** — click **Join** (or the status bar). The note opens with the agenda and last meeting's open items.
 3. **During** — type into **Notes**, **Decisions** and **Action items** (`- [ ] Send deck @Bob 📅 2026-10-10`).
 4. **After** — click the three icons in the note's top-right corner (or on the meeting in **Today's meetings**), left to right: **Import Krisp transcript** (confirm the recording), **Copy meeting for AI assistant** (paste into your assistant, copy its reply), **Add AI reply**.
 5. **File it** — move the note into your own folder structure. Its action items, links and dashboard entries follow it.
-6. **Follow up** — the **Meeting action items** panel (ribbon: checklist) shows everything still open, by meeting, person or due date. Tick items off there or in the note.
-7. **Any time** — open the **Meeting tracker** (ribbon: gauge) for overdue items, what's due this week, open items by account and person, and the last 30 days' decisions.
-8. **Friday (or Monday)** — open **This week's review** (ribbon: calendar with a check mark), or **Last week's review** on a Monday. Read the week's meetings, decisions and what got done, then write your wins, concerns and next week's focus.
+6. **Follow up** — tick items off in **Your items**, or click **All my items** for everything still open; each item's **⋯** sets its priority (⭐ Key keeps it on top), due date or owner. Type new to-dos into **+ Add a to-do…** (`Call Bob fri !key`).
+7. **Any time** — open the **Meeting tracker** (**Tracker** in the Today panel's **More** line) for overdue items, what's due this week, open items by account and person, and the last 30 days' decisions.
+8. **Friday (or Monday)** — open **This week's review** (**This week** in the Today panel's **More** line), or **Last week's review** on a Monday. Read the week's meetings, decisions and what got done, then write your wins, concerns and next week's focus.

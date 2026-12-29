@@ -16,10 +16,10 @@
  *   - Expose the settings tab.
  */
 
-import { htmlToMarkdown, MarkdownView, normalizePath, Notice, Plugin, TFile } from "obsidian";
+import { debounce, htmlToMarkdown, MarkdownView, normalizePath, Notice, Plugin, TFile } from "obsidian";
 import { promises as fs } from "fs";
 import { homedir } from "os";
-import { join } from "path";
+import { dirname, join } from "path";
 import {
   candidateRecordings,
   listMacWhisperRecordings,
@@ -60,7 +60,11 @@ import { BRIEFING_FILENAME, briefingText, DAY_FILENAME, DAY_TYPE, dayNote, longD
 import { WrapUpModal, wrapUpRows } from "./wrapUp";
 import { CaptureModal } from "./capture";
 import { addCapturedTodos, AddTodoModal, addTodo as appendTodo, newTodosNote, TODOS_FILENAME, TODOS_TITLE, TODOS_TYPE, type NewTodo } from "./todos";
-import { TodayView, TODAY_VIEW, type NoteAction } from "./todayView";
+import { TodayView, TODAY_VIEW, type MeetingItems, type NoteAction } from "./todayView";
+import { MyItemsView, MY_ITEMS_VIEW, type ItemsHost } from "./myItemsView";
+import { parseQuickAdd, TODO_PRIORITY } from "./myItems";
+import { OPEN_ITEMS_FILENAME, openItemsText, withoutStamp } from "./openItems";
+import { meetingContext } from "./brief";
 import { currentOrNextMeeting, meetingToJoin, statusText } from "./meetingStatus";
 import {
   GoogleCalendarSettings,
@@ -133,15 +137,7 @@ const JOIN_WINDOW_MS = 30 * 60 * 1_000;
 /** A duplicate-notes warning from a background sync closes after this long; one from Refresh stays until clicked. */
 const DUPLICATE_NOTICE_MS = 20_000;
 const RIBBON_ICONS: Array<[string, string, (plugin: GoogleCalendarPlugin) => unknown]> = [
-  ["sun", "My Day: today's meetings, focus and loose ends, prepared each night", (p) => p.openMyDay()],
-  ["calendar-days", "Create a note from a calendar event", (p) => p.pickEventAndCreateNote()],
-  ["calendar-clock", "Today's meetings: join links, notes and follow-ups", (p) => p.openSidebarView(TODAY_VIEW)],
-  ["list-checks", "Meeting action items: tick off, filter by mine or others", (p) => p.openSidebarView(ACTION_ITEMS_VIEW)],
-  ["list-plus", "Add a to-do that isn't from a meeting", (p) => p.openAddTodo()],
-  ["gauge", "Meeting tracker: your Focus list, overdue and waiting-on items", (p) => p.openTracker()],
-  ["layout-dashboard", "Meetings dashboard: tables of every meeting", (p) => p.openDashboard()],
-  ["calendar-check", "This week's review", (p) => p.openWeeklyReview(0)],
-  ["trending-up", "Meeting insights: accounts, time spent and trends", (p) => p.openInsights()],
+  ["calendar-clock", "Today's meetings and your items", (p) => p.openSidebarView(TODAY_VIEW)],
 ];
 /** The after-meeting notification comes this long after the meeting ends, once the transcript has had time to finish. */
 const AFTER_MEETING_MS = 10 * 60 * 1_000;
@@ -213,6 +209,19 @@ export default class GoogleCalendarPlugin extends Plugin {
   private readonly notified = new Set<string>();
   /** A failed Daily Briefing copy is reported once per session. */
   private briefingErrorShown = false;
+  /** Rewrite Open Items.md a little after items stop changing. */
+  private readonly openItemsSoon = debounce(() => void this.writeOpenItems(), 30_000, true);
+
+  /** What the Today panel's Your items box and the My items view need. */
+  readonly itemsHost: ItemsHost = {
+    myNames: () => this.myNames(),
+    today: () => localDate(this.now()),
+    meetings: () => collectOpenItems(this.app),
+    addQuick: (text) => this.addQuickTodo(text),
+    openAddForm: () => this.openAddTodo(),
+    openAllItems: () => this.openAllItems(),
+    people: (file) => this.notePeople(file),
+  };
 
   async onload(): Promise<void> {
     await this.loadSettings();
@@ -270,6 +279,7 @@ export default class GoogleCalendarPlugin extends Plugin {
         capture: () => this.openCapture(),
         prepare: () => this.prepareDay(true, addDays(localDate(this.now()), 1)),
         "my-day": () => this.openMyDay(),
+        "my-items": () => this.openAllItems(),
       };
       void run[params.do]?.();
     });
@@ -328,12 +338,23 @@ export default class GoogleCalendarPlugin extends Plugin {
       openNote: (event) => this.openNoteForEvent(event),
       noteAction: (event, action) => this.meetingNoteAction(event, action),
       openSeries: (event) => this.openSeriesNote(event.id, event.summary?.trim() || "Untitled Event"),
+      items: this.itemsHost,
+      meetingItems: (events) => this.meetingItems(events),
+      more: [
+        ["My Day", () => this.openMyDay()],
+        ["Tracker", () => this.openTracker()],
+        ["This week", () => this.openWeeklyReview(0)],
+        ["Dashboard", () => this.openDashboard()],
+        ["Insights", () => this.openInsights()],
+      ],
     }));
+    this.registerView(MY_ITEMS_VIEW, (leaf) => new MyItemsView(leaf, this.itemsHost));
 
+    // The id is kept from the retired "Open meeting action items", so hotkeys keep working.
     this.addCommand({
       id: "open-action-items",
-      name: "Open meeting action items",
-      callback: () => this.openSidebarView(ACTION_ITEMS_VIEW),
+      name: "Open my items",
+      callback: () => this.openAllItems(),
     });
 
     this.addCommand({
@@ -409,9 +430,13 @@ export default class GoogleCalendarPlugin extends Plugin {
       if (this.metadataReady) return;
       this.metadataReady = true;
       void this.refreshHubNoteOnOpen(this.app.workspace.getActiveFile());
+      void this.writeOpenItems();
     }));
     this.registerEvent(this.app.workspace.on("layout-change", refreshActions));
     this.registerEvent(this.app.metadataCache.on("changed", refreshActions));
+    this.registerEvent(this.app.metadataCache.on("changed", () => {
+      if (this.metadataReady && this.settings.briefingFolder.trim()) this.openItemsSoon();
+    }));
     this.app.workspace.onLayoutReady(refreshActions);
     this.app.workspace.onLayoutReady(() => {
       if (this.settings.openTodayOnStartup) void this.showTodayInBackground();
@@ -1023,6 +1048,7 @@ export default class GoogleCalendarPlugin extends Plugin {
     try {
       await fs.mkdir(dir, { recursive: true });
       await fs.writeFile(join(dir, BRIEFING_FILENAME), briefingText(dayContent), "utf8");
+      await this.writeOpenItems();
       return true;
     } catch (err) {
       if (!this.briefingErrorShown) {
@@ -1205,6 +1231,82 @@ export default class GoogleCalendarPlugin extends Plugin {
     const folder = this.hubFolderPath();
     if (folder) await this.ensureFolder(folder);
     return this.app.vault.create(normalizePath(folder ? `${folder}/${TODOS_FILENAME}` : TODOS_FILENAME), newTodosNote());
+  }
+
+  /**
+   * Write Open Items.md to the Daily Briefing folder, for an assistant to
+   * read on a schedule. Left alone when nothing but its time stamp would change.
+   */
+  async writeOpenItems(): Promise<void> {
+    const folder = this.settings.briefingFolder.trim();
+    if (!folder) return;
+    const path = join(folder.replace(/^~(?=$|\/)/, homedir()), OPEN_ITEMS_FILENAME);
+    try {
+      const meetings = [...(await this.todoMeetings()), ...(await this.trackerMeetings())];
+      const text = openItemsText(meetings, this.myNames(), localDate(this.now()), this.updatedStamp());
+      const old = await fs.readFile(path, "utf8").catch(() => undefined);
+      if (old !== undefined && withoutStamp(old) === withoutStamp(text)) return;
+      await fs.mkdir(dirname(path), { recursive: true });
+      await fs.writeFile(path, text, "utf8");
+    } catch (err) {
+      console.warn("[CalendarNoteIntegration] Couldn't write Open Items:", err);
+    }
+  }
+
+  /** Open My items in the main pane, like a note (or show it, if it's open). */
+  async openAllItems(): Promise<void> {
+    const existing = this.app.workspace.getLeavesOfType(MY_ITEMS_VIEW)[0];
+    if (existing) {
+      this.app.workspace.setActiveLeaf(existing, { focus: true });
+      return;
+    }
+    await this.app.workspace.getLeaf(false).setViewState({ type: MY_ITEMS_VIEW, active: true });
+  }
+
+  /** Add a to-do from the quick-add box's shorthand. */
+  async addQuickTodo(text: string): Promise<boolean> {
+    const parsed = parseQuickAdd(text, localDate(this.now()));
+    if (!parsed) return false;
+    await this.addTodo({ text: parsed.text, due: parsed.due, priority: parsed.priority ? TODO_PRIORITY[parsed.priority] : undefined });
+    return true;
+  }
+
+  /** The people of a meeting note (attendees and speakers), without the user, for Assign to. */
+  notePeople(file: TFile): string[] {
+    const fm = this.app.metadataCache.getFileCache(file)?.frontmatter ?? {};
+    const selfEmail = this.settings.selfEmail.trim().toLowerCase();
+    const me = new Set(this.myNames().map((n) => n.toLowerCase()));
+    const names = [
+      ...frontmatterList(fm.attendees).map(personName).filter((a) => !selfEmail || a.email?.toLowerCase() !== selfEmail).map((a) => a.name),
+      ...frontmatterList(fm.speakers),
+    ].filter((n) => !n.includes("@") && !me.has(n.toLowerCase()));
+    return [...new Map(names.map((n) => [n.toLowerCase(), n])).values()];
+  }
+
+  /** For each meeting, how many unparked items are open with its people (as in its Meeting Brief), and how many are overdue. */
+  async meetingItems(events: CalendarEvent[]): Promise<Map<string, MeetingItems>> {
+    const counts = new Map<string, MeetingItems>();
+    if (events.length === 0) return counts;
+    const meetings = await this.trackerMeetings();
+    const notes = findNotesByEventId(this.app);
+    const myNames = this.myNames();
+    const today = localDate(this.now());
+    for (const event of events) {
+      if (!event.start.dateTime) continue;
+      const note = notes.get(event.id);
+      const account = note ? this.app.metadataCache.getFileCache(note)?.frontmatter?.account : undefined;
+      const { theyOwe, youOwe } = meetingContext({
+        meetings,
+        id: event.id,
+        date: localDate(new Date(event.start.dateTime)),
+        attendees: (event.attendees ?? []).filter((a) => !a.self).map((a) => a.displayName?.trim() || a.email),
+        account: typeof account === "string" ? account : undefined,
+        myNames,
+      });
+      const items = [...new Map([...theyOwe, ...youOwe].map((i) => [i.meta, i])).values()].filter((i) => !i.meta.parked);
+      counts.set(event.id, { open: items.length, overdue: items.filter((i) => i.meta.due && i.meta.due < today).length });
+    }
+    return counts;
   }
 
   openAddTodo(): void {

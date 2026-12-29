@@ -173,8 +173,8 @@ sort by priority
 
 | | Needs Tasks? | Best for |
 |---|---|---|
-| **Meeting action items** panel (ribbon: checklist) | No | A quick sidebar of everything open, by meeting, person or due date; tick items off in place |
-| **Meeting tracker** (ribbon: gauge) | No | A one-page snapshot: overdue, due soon, high priority, by account and person, recent decisions, this week's meetings |
+| **Your items** and **My items** (Today panel) | No | What needs attention now, and your whole list with ⭐ Key first; tick items off and set priority, due date or owner in place |
+| **Meeting tracker** (Today panel → More → Tracker) | No | A one-page snapshot: overdue, due soon, high priority, by account and person, recent decisions, this week's meetings |
 | **Tasks lists** (above) | Yes | Live lists inside your own notes, with any filter you like |
 
 They all read the same checkboxes, so ticking an item anywhere updates all three. The Meeting tracker lists items as plain bullets, not checkboxes, so Tasks never counts them twice.

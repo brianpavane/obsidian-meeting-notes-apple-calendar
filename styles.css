@@ -265,3 +265,174 @@
   font-family: var(--font-monospace);
   font-size: 0.85em;
 }
+
+/* ----------------------------------------------------------
+   Your items (Today panel) and My items
+   ---------------------------------------------------------- */
+
+.cal-notes-your-items {
+  margin: 0.6em 0 0.8em;
+  padding: 0.5em 0.6em 0.6em;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  background: var(--background-secondary);
+}
+
+.cal-notes-your-items-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4em;
+  margin-bottom: 0.3em;
+}
+
+.cal-notes-your-items-head h4 {
+  margin: 0;
+}
+
+.cal-notes-your-items-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em;
+}
+
+.cal-notes-chip {
+  padding: 0 0.45em;
+  border-radius: var(--radius-s);
+  font-size: 0.8em;
+  font-weight: 600;
+  background: var(--background-modifier-hover);
+}
+
+.cal-notes-chip.is-overdue {
+  background: var(--background-modifier-error);
+  color: var(--text-on-accent);
+}
+
+.cal-notes-chip.is-today {
+  color: var(--text-warning);
+}
+
+.cal-notes-all-clear {
+  font-size: 0.85em;
+  color: var(--text-success);
+  margin: 0.2em 0 0.4em;
+}
+
+.cal-notes-item-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4em;
+  padding: 0.2em 0;
+}
+
+.cal-notes-item-row .task-list-item-checkbox {
+  margin-top: 0.25em;
+  flex-shrink: 0;
+}
+
+.cal-notes-item-row .cal-notes-item {
+  flex: 1;
+  min-width: 0;
+}
+
+.cal-notes-item-text {
+  color: var(--text-normal);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.cal-notes-item-row.is-key .cal-notes-item-text {
+  font-weight: 600;
+}
+
+.cal-notes-item-row .cal-notes-item-meta {
+  flex-wrap: wrap;
+}
+
+.cal-notes-due.is-today {
+  color: var(--text-warning);
+  font-weight: 600;
+}
+
+.cal-notes-item-more {
+  flex-shrink: 0;
+  color: var(--text-faint);
+}
+
+.cal-notes-more-items {
+  display: block;
+  font-size: 0.85em;
+  cursor: pointer;
+  margin: 0.2em 0;
+}
+
+.cal-notes-quick-add {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  margin: 0.5em 0 0.4em;
+}
+
+.cal-notes-quick-add input {
+  flex: 1;
+  min-width: 0;
+}
+
+.cal-notes-all-items {
+  width: 100%;
+}
+
+.cal-notes-meeting-items {
+  font-size: 0.82em;
+  color: var(--text-muted);
+}
+
+.cal-notes-meeting-items.is-overdue {
+  color: var(--text-error);
+  font-weight: 600;
+}
+
+.cal-notes-my-items {
+  max-width: 48em;
+  margin: 0 auto;
+}
+
+.cal-notes-my-items-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5em;
+}
+
+.cal-notes-tabs {
+  display: flex;
+  gap: 0.4em;
+}
+
+.cal-notes-item-section h4 {
+  margin: 1em 0 0.3em;
+  padding-bottom: 0.2em;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.cal-notes-item-section h4.is-overdue {
+  color: var(--text-error);
+}
+
+.cal-notes-owner {
+  font-weight: 600;
+}
+
+.cal-notes-more {
+  margin-top: 1em;
+  font-size: 0.8em;
+  color: var(--text-faint);
+}
+
+.cal-notes-more a {
+  color: var(--text-muted);
+  cursor: pointer;
+}

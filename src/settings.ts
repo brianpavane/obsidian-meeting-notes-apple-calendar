@@ -79,7 +79,7 @@ export interface GoogleCalendarSettings {
   prepTime: string;
   /** When the day was last prepared (ISO time); empty = never. */
   lastPreparedAt: string;
-  /** Folder outside the vault (e.g. a Google Drive folder) to copy the Daily Briefing to; empty = don't copy. */
+  /** Folder outside the vault (e.g. a Google Drive folder) to copy the Daily Briefing and Open Items to; empty = don't copy. */
   briefingFolder: string;
   /** Minutes before a meeting to notify; 0 = off. */
   notifyBeforeMinutes: number;
@@ -817,7 +817,8 @@ export class GoogleCalendarSettingTab extends PluginSettingTab {
       .setDesc(
         "A folder outside the vault, such as one Google Drive for desktop syncs, for an assistant like Gemini to read: " +
           "e.g. ~/Library/CloudStorage/GoogleDrive-you@company.com/My Drive/Obsidian Briefing. " +
-          "My Day is written there as \"Daily Briefing.md\" each time it's rebuilt. Leave empty to keep it in the vault only."
+          "My Day is written there as \"Daily Briefing.md\" each time it's rebuilt, and every open action item as \"Open Items.md\" whenever items change. " +
+          "Leave empty to keep them in the vault only."
       )
       .addText((text) =>
         text

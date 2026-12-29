@@ -75,6 +75,7 @@ const SOURCES: Array<[string, string]> = [
 
 const PRIORITIES: Array<[string, string]> = [
   ["", "No priority"],
+  ["Key", "⭐ Key 🔺 (kept at the top)"],
   ["High", "High ⏫"],
   ["Medium", "Medium 🔼"],
   ["Low", "Low 🔽"],

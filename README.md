@@ -21,12 +21,13 @@ Reads events from **Apple Calendar on your Mac** — any account synced to Calen
 - **Daily-note links** — each meeting links to that day's daily note, so the day's meetings appear in its backlinks
 - **Next meeting in the status bar** — click it, or run **Join current or next meeting**, to open the note and join
 - **Meetings dashboard** — a ready-made Bases file of upcoming and recent meetings, by account, category, sentiment and outcome, customer meetings, and meetings still needing an AI summary ([guide](docs/DASHBOARDS.md))
-- **Today's meetings** — a sidebar of today's meetings (arrows step to other days) with one-click **Open note**, **Join** and **New note** buttons ([guide](docs/DASHBOARDS.md))
+- **Today's meetings and your items** — one sidebar with today's meetings (arrows step to other days), one-click **Open note**, **Join** and **New note** buttons, and a **Your items** box on top: what's overdue, due today or marked ⭐ Key, a quick-add box for to-dos, and the full list one click away ([guide](docs/DASHBOARDS.md))
 - **Krisp and MacWhisper transcripts** — fill a meeting's Transcript section from its Krisp or MacWhisper recording, by command or automatically
 - **AI summaries by copy and paste** — copy a meeting for Gemini, Claude, ChatGPT or Copilot (or your own agent), paste the reply back into Executive Summary, Next Steps, Summary by Topic, Key Decisions, Additional Items and Speakers, with its category, account, organizations, key topics, sentiment, outcome and speakers saved as properties; the plugin itself never goes online
 - **File notes anywhere** — move finished notes into your own folders; the plugin still finds them
 - **Skip rules** — no automatic notes for meetings titled Focus time, Lunch, etc., or with no one else invited
-- **Action items view** — every open action item across your meetings in one sidebar, grouped by meeting, owner (`@Bob`), or due date (`📅 2026-10-10`), with priorities, ticked off in place ([guide](docs/DASHBOARDS.md))
+- **My items** — your whole open list in one place, ⭐ Key items first, then overdue, today, this week, later and undated; tick items off, or set priority, due date and owner from each item's ⋯ menu, all saved back into the meeting note ([guide](docs/DASHBOARDS.md))
+- **Open Items for Gemini** — every open item written to a file at a fixed place (e.g. a Google Drive folder), for a scheduled Gemini run to read and email you a summary
 - **Meeting tracker** — one page with overdue and upcoming items, high priorities, open items by account and person, recent decisions and this week's meetings ([guide](docs/DASHBOARDS.md))
 - **Meeting insights** — analytics across your meetings: hours per week and by category, accounts needing attention (negative sentiment, blocked, gone quiet), sentiment trends, trending topics, the people you meet most, follow-through by owner and the oldest open items ([guide](docs/DASHBOARDS.md#6-meeting-insights))
 - **Account overviews** — a note per customer or project with every meeting, its sentiment trend, open items, decisions, topics and people, plus space for your own notes ([guide](docs/DASHBOARDS.md#7-account-overviews))
@@ -126,7 +127,7 @@ Full API access. Required for shared/workspace calendars or precise filtering.
 | Note folder | Meeting Notes | Vault-relative folder for created notes. You can move notes anywhere in the vault afterwards — the plugin finds them by their `calendar_event_id` property |
 | Meeting Hub folder | *(empty — same as note folder)* | Folder for the Meeting Tracker, Meeting Insights, the `Meetings.base` dashboard, and the `Weekly Reviews`, `Series` and `Accounts` notes, e.g. `Meeting Hub`. After changing it, click **Move existing files** to move the ones you already have (links to them keep working; a file already in the new folder is left in place) |
 | Prepare my day each night | On, 12:30 AM | Builds My Day, creates the day's meeting notes with their brief and rebuilds the Tracker each night (Obsidian open, Mac on power); a missed night is caught up when Obsidian is next open. **Prepare now** runs it straight away |
-| Copy the Daily Briefing to | *(empty)* | A folder outside the vault — e.g. a Google Drive for desktop folder — where My Day is written as plain-text `Daily Briefing.md` each time it's rebuilt, for Gemini or another assistant to read |
+| Copy the Daily Briefing to | *(empty)* | A folder outside the vault — e.g. a Google Drive for desktop folder — where My Day is written as plain-text `Daily Briefing.md` each time it's rebuilt, and every open action item as `Open Items.md` whenever items change, for Gemini or another assistant to read |
 | Notify before a meeting | 5 minutes | A Mac notification before each meeting that opens its note and brief; 0 = off |
 | Notify after a meeting | On | 10 minutes after a meeting with no AI reply yet: import the transcript and add the reply |
 | Morning summary | 8:30 AM | A notification with the day's meetings and what's due or overdue, opening My Day; clear to turn off |
@@ -431,8 +432,8 @@ Both steps are optional. The note's sections are there for you to write in by ha
 | **Auto-create notes for events in the next N hours** | Runs the same sweep as the background poll right away (N = **Hours in advance**) |
 | **Join current or next meeting** | Opens the note for the meeting in progress (or starting within 30 minutes), creating it if needed, and opens its join link |
 | **Open meetings dashboard** | Opens `Meetings.base` in your Meeting Hub folder (created on first use) |
-| **Open today's meetings** | Shows today's meetings in the right sidebar, with Open note and Join buttons, arrows to other days, and a New note button |
-| **Open meeting action items** | Shows every open action item from your meeting notes in the right sidebar |
+| **Open today's meetings** | Shows today's meetings in the right sidebar, with your items on top, Open note and Join buttons, arrows to other days, and a New note button |
+| **Open my items** | Opens your whole open list in the main pane — ⭐ Key first, then by due date — with **Waiting on others** a click away (formerly **Open meeting action items**) |
 | **Open this week's review** / **Open last week's review** | Creates (or refreshes) the week's review note in `Weekly Reviews` inside your Meeting Hub folder — see [Weekly review](docs/DASHBOARDS.md#5-weekly-review) |
 | **Open series note** | For a recurring meeting's note: creates (or refreshes) the series note in `Series` inside your Meeting Hub folder — see [Recurring meetings](#recurring-meetings) |
 | **Open meeting insights** | Rebuilds and opens `Meeting Insights.md` in your Meeting Hub folder, and refreshes every account overview — see [Meeting insights](docs/DASHBOARDS.md#6-meeting-insights) |
@@ -442,7 +443,7 @@ Both steps are optional. The note's sections are there for you to write in by ha
 | **Prepare my day** | Gets the day ready now (it also runs each night at 12:30 AM): the day's meeting notes with their briefs, the Meeting Tracker, My Day and the Daily Briefing |
 | **Add tasks from an email or chat message** | Paste an email or Slack/Teams thread, copy it for your AI assistant, then paste its reply to add the action items to My To-Dos, tagged with where they came from |
 | **Wrap up my day** | Goes through your items that slipped today and new ones without a date — Done, Tomorrow, Next week, Park or Won't do — then prepares tomorrow |
-| **Add a to-do** | Opens a quick box to add a task that isn't from a meeting to `My To-Dos.md` in your Meeting Hub folder (also a ribbon icon and a **+ To-do** button in the action items panel) |
+| **Add a to-do** | Opens the full form to add a task that isn't from a meeting to `My To-Dos.md` in your Meeting Hub folder, with due date, priority, source and link (also the **⋯** beside the quick-add box in **Your items**) |
 | **Open my to-dos** | Opens `My To-Dos.md`, creating it if needed |
 | **Refresh meeting brief** | In an upcoming meeting's note, rebuilds its **Meeting Brief**: the account's state, where you left off, what attendees owe you and what you owe — see [Meeting Brief](docs/DASHBOARDS.md#meeting-brief) |
 
@@ -451,18 +452,7 @@ The tracker, insights, weekly reviews, series notes and account overviews also r
 | **Copy meeting for AI assistant** | Copies the open note's meeting details, notes and transcript (and, if switched on, the instructions) — see [AI summaries](#ai-summaries-copy-and-paste) |
 | **Add AI reply to this meeting** | Files the AI reply on the clipboard into the open note's Executive Summary, Next Steps, Summary by Topic, Key Decisions, Additional Items and Speakers |
 
-The plugin adds six buttons to the ribbon (the icon strip on the far left of the window):
-
-| Icon | Opens |
-|---|---|
-| Calendar | The event picker — same as **Create note from calendar event** |
-| Calendar with clock | The **Today's meetings** panel |
-| Checklist | The **Meeting action items** panel |
-| Dashboard (four squares) | The **Meetings dashboard** |
-| Gauge | The **Meeting tracker** |
-| Calendar with check mark | **This week's review** |
-
-Hover over a button to see its name.
+The plugin adds one button to the ribbon (the icon strip on the far left of the window): the **calendar with clock**, which opens the **Today's meetings** panel. Everything else is in that panel — your items, the full list, adding a to-do, and a **More** line at the bottom with My Day, the Tracker, this week's review, the dashboard and insights — or in the command palette (**Cmd + P**).
 
 ### Status bar
 
@@ -476,18 +466,28 @@ New to these? **[Dashboards — a step-by-step guide](docs/DASHBOARDS.md)** expl
 
 ### Today's meetings
 
-Click the **calendar-with-clock** button in the left ribbon (or run **Open today's meetings**). A panel in the right sidebar lists today's meetings in order: finished ones faded, the current one marked **Now**. Under each title is a link to the meeting's note or, if it has none, **Note deleted**, **No note was created** (past meetings) or **Note not created yet** (meetings still to come), so stepping back through past days finds meetings whose note you deleted. Each has an **Open note** (or **Create note**, or **Recreate note** for a deleted one) button and, while the meeting is still to come or in progress, a **Join** button. Use the **‹** / **›** arrows beside the date to see the day before or after, and **Today** to come back. **New note** asks for a title and creates a note from your template for a meeting that isn't on your calendar, dated on the day shown. Once a meeting has started and has a note, it also gets three small buttons: **Import transcript**, **Copy meeting for AI assistant** and **Add AI reply** (hover for the name). It re-reads the calendar every 5 minutes, or straight away with **Refresh**.
+Click the **calendar-with-clock** button in the left ribbon (or run **Open today's meetings**); it also opens by itself when Obsidian starts. At the top is the **Your items** box (see [My items](#my-items) below). Under it, the panel lists today's meetings in order: finished ones faded, the current one marked **Now**. Under each title is a link to the meeting's note or, if it has none, **Note deleted**, **No note was created** (past meetings) or **Note not created yet** (meetings still to come), so stepping back through past days finds meetings whose note you deleted. Each has an **Open note** (or **Create note**, or **Recreate note** for a deleted one) button and, while the meeting is still to come or in progress, a **Join** button. Use the **‹** / **›** arrows beside the date to see the day before or after, and **Today** to come back. **New note** asks for a title and creates a note from your template for a meeting that isn't on your calendar, dated on the day shown. Once a meeting has started and has a note, it also gets three small buttons: **Import transcript**, **Copy meeting for AI assistant** and **Add AI reply** (hover for the name). When items are open with a meeting's people — what they owe you, and what you owe in that series or account, as in its Meeting Brief — the meeting says how many, in red if any are overdue. It re-reads the calendar every 5 minutes, or straight away with **Refresh**. The **More** line at the bottom opens My Day, the Tracker, this week's review, the dashboard and insights.
 
 ### Meetings dashboard
 
-Click the **dashboard** button in the left ribbon (or run **Open meetings dashboard**). It creates a [Bases](https://obsidian.md/help/bases) file (Obsidian 1.9 or later) listing every meeting note, with **Next 7 days**, **Last 7 days**, **By account**, **By category**, **Customer meetings**, **By sentiment**, **By outcome**, **Needs AI summary**, **AI-summarized** and **All meetings** views. It is an ordinary `.base` file — edit its columns, filters, and views like any other base. Views added in later versions are added to your copy once.
+Click **Dashboard** in the **More** line at the bottom of the Today panel (or run **Open meetings dashboard**). It creates a [Bases](https://obsidian.md/help/bases) file (Obsidian 1.9 or later) listing every meeting note, with **Next 7 days**, **Last 7 days**, **By account**, **By category**, **Customer meetings**, **By sentiment**, **By outcome**, **Needs AI summary**, **AI-summarized** and **All meetings** views. It is an ordinary `.base` file — edit its columns, filters, and views like any other base. Views added in later versions are added to your copy once.
 
-### Meeting action items
+### My items
 
-Click the **checklist** button in the left ribbon (or press **Cmd + P** and run **Open meeting action items**). This opens a panel in the right sidebar listing every unchecked task (`- [ ] …`) in your meeting notes, grouped by meeting with the newest first. Click a meeting to open its note; tick an item to check it off in that note. The list updates as you edit notes, and needs no other plugins.
+The **Your items** box at the top of the Today panel shows what needs attention now: how many items are overdue, due today and marked ⭐ **Key**, then up to five of them — overdue first, then due today, then Key. When nothing is urgent it says so in one line. Tick an item to check it off in its note; click its text to open the note at that line; click **⋯** to change it. Under them:
 
-Give an item an owner with `@Name` (or `@[[Full Name]]`) and a due date with `📅 2026-10-10` or `[due:: 2026-10-10]` (the Tasks plugin's formats). The menu at the top of the panel groups items **By meeting**, **By person**, or **By due date** (Overdue, Today, Next 7 days, Later, No due date); overdue dates show in red.
+- **+ Add a to-do…** — type a to-do and press **Enter** to add it to `My To-Dos.md`. End it with a due date (`today`, `tomorrow`, a weekday such as `fri` or `saturday`, `next week`, `1/15` or `2027-01-15`) and a priority (`!key`, `!high`, `!medium`, `!low`, `!someday`): `Call Bob re contract fri !key`. Only words at the end are read, so "Plan Monday offsite" keeps its Monday. The **⋯** beside the box opens the full form, with a source (email or chat) and a link back to the message.
+- **All my items** opens your whole list in the main pane, like a note: ⭐ Key, Overdue, Today, Next 7 days, Later, No date (by priority, newest first) and Someday. **Waiting on others** shows what other people owe you, by person. It has the same quick-add box.
 
+Every item's **⋯** menu sets its priority (⭐ Key, High, Medium, Low, Someday or none), its due date (today, tomorrow, next Monday, a date you pick, or none) and who owns it (**Assign to me**, or someone from that meeting or anyone else), parks it, marks it **Won't do**, or opens it in its note. A change edits only that item's line in its meeting note (or `My To-Dos.md`), in the Tasks plugin's format: ⭐ Key is its highest priority, `🔺`. Items list as yours when they name you (**Your name** in the settings) or no one; parked items stay off your list.
+
+The older **Meeting action items** sidebar panel still works if you have it open; **Open my items** (the command that used to be **Open meeting action items**, so hotkeys keep working) now opens My items.
+
+Give an item an owner with `@Name` (or `@[[Full Name]]`) and a due date with `📅 2026-10-10` or `[due:: 2026-10-10]` (the Tasks plugin's formats) by hand in a note, too; overdue dates show in red.
+
+#### Open Items for Gemini
+
+Set **Copy the Daily Briefing to** (in the settings) to a folder Google Drive for desktop syncs, and the plugin also keeps `Open Items.md` there: every open item, in plain text, with counts at the top, then ⭐ Key, Overdue, Due in the next 7 days, Due later, No due date (oldest first), Waiting on others by person and what was done in the last 7 days. Each item shows its due date, priority, meeting, account and age. It's rewritten whenever your items change (and each night), under the same name, so a scheduled Gemini run can read it and email you — see [Open Items](docs/AGENT_INSTRUCTIONS.md#a-daily-email-from-open-items). The plugin only writes the file; Google Drive does the syncing.
 ---
 
 ## Troubleshooting

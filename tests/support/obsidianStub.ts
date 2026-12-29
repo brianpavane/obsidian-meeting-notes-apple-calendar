@@ -150,6 +150,12 @@ export class MarkdownView extends ItemView {
 
 export function setIcon(): void {}
 
+export class Menu {
+  addItem(): this { return this; }
+  addSeparator(): this { return this; }
+  showAtMouseEvent(): void {}
+}
+
 export function debounce<T extends (...args: unknown[]) => unknown>(fn: T): T {
   return fn;
 }

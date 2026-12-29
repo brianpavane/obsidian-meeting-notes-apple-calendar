@@ -1631,6 +1631,8 @@ test("Prepare my day creates the day's notes with briefs, rebuilds the Tracker a
     const briefing = await readFile(join(dir, "Drive", "Briefing", "Daily Briefing.md"), "utf8");
     assert.match(briefing, /^# Friday, April 3, 2026/);
     assert.doesNotMatch(briefing, /\[\[/);
+    const openItems = await readFile(join(dir, "Drive", "Briefing", "Open Items.md"), "utf8");
+    assert.match(openItems, /^# Open Items\n[\s\S]*## No due date \(oldest first\) \(1\)\n\n- Send runbook @\[\[Ann Lee\]\] · from Pilot \(2026-03-27\) · Acme/);
     assert.match(getNotices().at(-1)?.message ?? "", /Prepared Friday, April 3, 2026 — 1 meeting, 1 new note; Daily Briefing copied/);
     assert.ok(plugin.settings.lastPreparedAt);
   } finally {
@@ -1696,4 +1698,53 @@ test("notifications: before a meeting, after one that has no AI reply yet, and t
   await plugin.checkNotifications();
   await plugin.checkNotifications();
   assert.deepEqual(shown.slice(3), ["Wrap up your day | 2 items slipped today. Click to wrap up and prepare tomorrow."]);
+});
+
+test("the quick-add box adds a to-do to My To-Dos with the date and priority read from its end", async () => {
+  const app = createMemoryApp();
+  const plugin = createPlugin(app);
+  plugin.settings = appleSettings({ hubFolder: "Meeting Hub" });
+  assert.equal(await plugin.addQuickTodo("Call Bob re contract mon !key"), true);
+  assert.equal(await plugin.addQuickTodo("   "), false);
+  const todos = (app.files.get("Meeting Hub/My To-Dos.md") as TFile).content ?? "";
+  assert.match(todos, /## To-dos\n\n- \[ \] Call Bob re contract 🔺 ➕ 2026-04-03 📅 2026-04-06\n/);
+});
+
+test("each meeting in the Today panel counts the items open with its people, and the overdue ones", async () => {
+  const app = createMemoryApp([
+    { path: "Meeting Notes/Bob 1.md", content: "---\ntitle: \"1:1 Bob\"\nstart: 2026-03-27T10:00\ncalendar_event_id: \"bob::2026-03-27\"\n---\n\n- [ ] Send deck 📅 2026-04-01\n- [ ] Review plan @[[Bob Lee]]\n- [ ] Old idea #parked\n" },
+    { path: "Meeting Notes/Other.md", content: "---\ntitle: \"Other\"\nstart: 2026-03-30T10:00\ncalendar_event_id: \"other\"\n---\n\n- [ ] Unrelated thing\n" },
+  ]);
+  const plugin = createPlugin(app);
+  plugin.settings = appleSettings({ myNames: "Me Myself" });
+  const counts = await plugin.meetingItems([
+    buildEvent({ id: "bob::2026-04-03", summary: "1:1 Bob", attendees: [{ email: "bob@example.com", displayName: "Bob Lee" }] }),
+    buildEvent({ id: "solo", summary: "Focus" }),
+  ]);
+  assert.deepEqual(counts.get("bob::2026-04-03"), { open: 2, overdue: 1 });
+  assert.deepEqual(counts.get("solo"), { open: 0, overdue: 0 });
+});
+
+test("Open Items.md is only rewritten when something besides its time stamp changes", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "open-items-"));
+  try {
+    const app = createMemoryApp([
+      { path: "Meeting Notes/A.md", content: "---\ntitle: \"A\"\nstart: 2026-04-01T10:00\ncalendar_event_id: \"a\"\n---\n\n- [ ] Send deck\n" },
+    ]);
+    const plugin = createPlugin(app);
+    plugin.settings = appleSettings({ briefingFolder: dir });
+    const { readFile, stat } = await import("fs/promises");
+    const path = join(dir, "Open Items.md");
+    await plugin.writeOpenItems();
+    assert.match(await readFile(path, "utf8"), /- Send deck · from A \(2026-04-01\)/);
+    await utimes(path, new Date(2020, 0, 1), new Date(2020, 0, 1));
+    plugin.now = () => new Date("2026-04-03T06:05:00-04:00");
+    await plugin.writeOpenItems();
+    assert.equal((await stat(path)).mtime.getFullYear(), 2020, "unchanged items leave the file alone");
+    (app.files.get("Meeting Notes/A.md") as TFile).content += "- [ ] Book venue\n";
+    await plugin.writeOpenItems();
+    assert.match(await readFile(path, "utf8"), /Book venue/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

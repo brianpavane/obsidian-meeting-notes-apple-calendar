@@ -3,12 +3,17 @@
  * @description The "Today's meetings" sidebar view: every timed meeting on
  * one day's calendar (today by default; arrows step a day back or ahead),
  * with a link to its note (or why it has none) and buttons to open (or
- * create) its note and to join.
+ * create) its note and to join. Above the meetings, the "Your items" box
+ * shows what needs attention (overdue, due today, Key), a quick-add box and
+ * a button to the full list; each meeting says how many items are open with
+ * its people.
  */
 
-import { App, ItemView, Modal, Setting, setIcon, TFile, WorkspaceLeaf } from "obsidian";
+import { App, debounce, ItemView, Modal, Setting, setIcon, TFile, WorkspaceLeaf } from "obsidian";
 import type { CalendarEvent } from "./calendarApi";
 import { joinUrl } from "./noteCreator";
+import { itemCounts, myItems, urgentItems, type MyItem } from "./myItems";
+import { renderItemRow, renderQuickAdd, type ItemsHost, type QuickAddState } from "./myItemsView";
 
 export const TODAY_VIEW = "calendar-notes-today";
 
@@ -93,6 +98,16 @@ export interface TodayHost {
   noteAction(event: CalendarEvent, action: NoteAction): Promise<void>;
   /** Open (or create) the recurring meeting's series note. */
   openSeries(event: CalendarEvent): Promise<void>;
+  items: ItemsHost;
+  /** Pages the "More" line at the bottom links to: label and what it opens. */
+  more: Array<[string, () => unknown]>;
+  /** How many items are open with each meeting's people (and how many of those are overdue), by event ID. */
+  meetingItems(events: CalendarEvent[]): Promise<Map<string, MeetingItems>>;
+}
+
+export interface MeetingItems {
+  open: number;
+  overdue: number;
 }
 
 export type NoteAction = "transcript" | "copy" | "reply";
@@ -140,6 +155,11 @@ export class TodayView extends ItemView {
   /** Days from today of the day shown. */
   private offset = 0;
   private loadedDay = dayStart(new Date());
+  /** The user's open items; null until first loaded. */
+  private mine: MyItem[] | null = null;
+  private meetingCounts = new Map<string, MeetingItems>();
+  private readonly quickAdd: QuickAddState = { value: "", focused: false };
+  private readonly refreshItems = debounce(() => void this.loadItems(), 3_000, true);
 
   constructor(leaf: WorkspaceLeaf, private readonly host: TodayHost) {
     super(leaf);
@@ -163,7 +183,17 @@ export class TodayView extends ItemView {
     this.registerEvent(this.app.vault.on("create", () => this.render()));
     this.registerEvent(this.app.vault.on("delete", () => this.render()));
     this.registerEvent(this.app.vault.on("rename", () => this.render()));
+    this.registerEvent(this.app.metadataCache.on("changed", () => this.refreshItems()));
+    this.registerEvent(this.app.vault.on("delete", () => this.refreshItems()));
     await this.reload();
+  }
+
+  /** Reload the user's items and each meeting's count, then re-render. */
+  async loadItems(): Promise<void> {
+    const meetings = await this.host.items.meetings();
+    this.mine = myItems(meetings, this.host.items.myNames());
+    this.meetingCounts = await this.host.meetingItems(this.events ?? []);
+    this.render();
   }
 
   async reload(): Promise<void> {
@@ -173,6 +203,7 @@ export class TodayView extends ItemView {
     this.loadedDay = day;
     this.events = events;
     this.render();
+    await this.loadItems();
   }
 
   /** Re-render each minute; reload when the shown day rolls over at midnight. */
@@ -218,6 +249,18 @@ export class TodayView extends ItemView {
     const refresh = buttons.createEl("button", { text: "Refresh" });
     refresh.addEventListener("click", () => this.reload());
 
+    this.renderItems(el);
+    this.renderMeetings(el, day, now);
+
+    const more = el.createDiv({ cls: "cal-notes-more" });
+    more.createSpan({ text: "More: " });
+    this.host.more.forEach(([label, open], i) => {
+      if (i > 0) more.createSpan({ text: " · " });
+      more.createEl("a", { text: label }).addEventListener("click", () => void open());
+    });
+  }
+
+  private renderMeetings(el: HTMLElement, day: Date, now: Date): void {
     if (this.events === null) {
       el.createDiv({ cls: "cal-notes-empty", text: "Couldn't read your calendar. Check the plugin's settings." });
       return;
@@ -250,6 +293,14 @@ export class TodayView extends ItemView {
         noteLine.createSpan({ text: STATUS_TEXT[status as Exclude<NoteStatus, "note">] });
       }
 
+      const counts = this.meetingCounts.get(row.event.id);
+      if (counts && counts.open > 0) {
+        item.createDiv({
+          cls: `cal-notes-meeting-items${counts.overdue > 0 ? " is-overdue" : ""}`,
+          text: `${counts.open} open with these people${counts.overdue > 0 ? ` · ${counts.overdue} overdue` : ""}`,
+        });
+      }
+
       const actions = item.createDiv({ cls: "cal-notes-actions" });
       const hasNote = !!file;
       const noteButton = actions.createEl("button", { text: hasNote ? "Open note" : status === "deleted" ? "Recreate note" : "Create note" });
@@ -272,5 +323,37 @@ export class TodayView extends ItemView {
         }
       }
     }
+  }
+
+  /** The "Your items" box: counts, what needs attention now, quick add and the full list. */
+  private renderItems(el: HTMLElement): void {
+    const items = this.host.items;
+    const box = el.createDiv({ cls: "cal-notes-your-items" });
+    const head = box.createDiv({ cls: "cal-notes-your-items-head" });
+    head.createEl("h4", { text: "Your items" });
+    if (this.mine === null) {
+      box.createDiv({ cls: "cal-notes-item-meta", text: "Loading…" });
+      return;
+    }
+    const today = items.today();
+    const counts = itemCounts(this.mine, today);
+    const chips = head.createDiv({ cls: "cal-notes-your-items-counts" });
+    if (counts.overdue > 0) chips.createSpan({ cls: "cal-notes-chip is-overdue", text: `${counts.overdue} overdue` });
+    if (counts.dueToday > 0) chips.createSpan({ cls: "cal-notes-chip is-today", text: `${counts.dueToday} due today` });
+    if (counts.key > 0) chips.createSpan({ cls: "cal-notes-chip is-key", text: `⭐ ${counts.key} key` });
+
+    const { shown, more } = urgentItems(this.mine, today);
+    const changed = () => void this.loadItems();
+    if (shown.length === 0) {
+      box.createDiv({ cls: "cal-notes-all-clear", text: "✓ Nothing overdue, due today or marked Key." });
+    }
+    for (const item of shown) renderItemRow(box, this.app, items, item, changed, false);
+    if (more > 0) {
+      const link = box.createEl("a", { cls: "cal-notes-more-items", text: `+ ${more} more needing attention` });
+      link.addEventListener("click", () => items.openAllItems());
+    }
+    renderQuickAdd(box, items, changed, this.quickAdd);
+    const all = box.createEl("button", { cls: "cal-notes-all-items", text: `All my items (${counts.open})` });
+    all.addEventListener("click", () => items.openAllItems());
   }
 }
