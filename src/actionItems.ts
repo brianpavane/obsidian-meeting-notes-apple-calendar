@@ -47,10 +47,15 @@ export interface TaskMeta {
   inProgress?: boolean;
   /** The date in an `#in-progress/YYYY-MM-DD` tag: when the item was flagged In progress. */
   startedOn?: string;
+  /** The date in a `#reviewed/YYYY-MM-DD` tag: when it was last kept in a weekly sweep. */
+  reviewedOn?: string;
 }
 
 const PARKED_RE = /(?:^|\s)#parked(?![\w/-])/i;
 const IN_PROGRESS_RE = /(?:^|\s)#in-progress(?:\/(\d{4}-\d{2}-\d{2}))?(?![\w/-])/i;
+const REVIEWED_RE = /(?:^|\s)#reviewed\/(\d{4}-\d{2}-\d{2})(?![\w/-])/i;
+/** Every Reviewed tag on a line, with the space before it. */
+export const REVIEWED_TAGS_RE = /\s+#reviewed\/\d{4}-\d{2}-\d{2}(?![\w/-])/gi;
 /** Every In progress tag on a line, with the space before it. */
 export const IN_PROGRESS_TAGS_RE = /\s+#in-progress(?:\/\d{4}-\d{2}-\d{2})?(?![\w/-])/gi;
 const DUE_RE = /\s*(?:📅\s*(\d{4}-\d{2}-\d{2})|\[due::\s*(\d{4}-\d{2}-\d{2})\s*\])/u;
@@ -74,8 +79,9 @@ export function parseTaskMeta(text: string): TaskMeta {
   const doneOn = text.match(/✅\s*(\d{4}-\d{2}-\d{2})/u)?.[1];
   const created = text.match(/➕\s*(\d{4}-\d{2}-\d{2})/u)?.[1];
   const started = text.match(IN_PROGRESS_RE);
+  const reviewed = text.match(REVIEWED_RE)?.[1];
   return {
-    text: text.replace(DUE_RE, "").replace(OTHER_MARKS_RE, "").replace(PARKED_RE, " ").replace(IN_PROGRESS_RE, " ").replace(/\s+/g, " ").trim(),
+    text: text.replace(DUE_RE, "").replace(OTHER_MARKS_RE, "").replace(PARKED_RE, " ").replace(IN_PROGRESS_RE, " ").replace(REVIEWED_RE, " ").replace(/\s+/g, " ").trim(),
     owner: owners[0],
     owners,
     due: due ? due[1] ?? due[2] : undefined,
@@ -85,6 +91,7 @@ export function parseTaskMeta(text: string): TaskMeta {
     ...(PARKED_RE.test(text) ? { parked: true } : {}),
     ...(started ? { inProgress: true } : {}),
     ...(started?.[1] ? { startedOn: started[1] } : {}),
+    ...(reviewed ? { reviewedOn: reviewed } : {}),
   };
 }
 
@@ -472,7 +479,7 @@ export function singleWordNames(value: string): string[] {
 export function withDueDate(line: string, date: string): string {
   if (/📅\s*\d{4}-\d{2}-\d{2}/u.test(line)) return line.replace(/📅\s*\d{4}-\d{2}-\d{2}/u, `📅 ${date}`);
   if (/\[due::\s*\d{4}-\d{2}-\d{2}\s*\]/.test(line)) return line.replace(/\[due::\s*\d{4}-\d{2}-\d{2}\s*\]/, `[due:: ${date}]`);
-  const tag = line.match(/(?:\s+#(?:parked|in-progress(?:\/\d{4}-\d{2}-\d{2})?)(?![\w/-]))+\s*$/i);
+  const tag = line.match(/(?:\s+#(?:parked|in-progress(?:\/\d{4}-\d{2}-\d{2})?|reviewed\/\d{4}-\d{2}-\d{2})(?![\w/-]))+\s*$/i);
   return tag ? `${line.slice(0, tag.index)} 📅 ${date}${tag[0]}` : `${line.replace(/\s+$/, "")} 📅 ${date}`;
 }
 

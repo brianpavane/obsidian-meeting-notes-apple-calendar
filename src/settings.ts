@@ -9,6 +9,7 @@
  *   - "oauth" — Google OAuth 2.0 via REST API (deprecated)
  */
 
+import type { SweepState } from "./triage";
 import {
   AbstractInputSuggest,
   App,
@@ -64,6 +65,10 @@ export interface GoogleCalendarSettings {
   keepItemsTabOpen: boolean;
   /** What the Today panel's Your items box lists: Key and In progress items, or what's overdue and due today. */
   yourItemsFocus: "key" | "due";
+  /** Items added on or after this date (YYYY-MM-DD) go to To sort until sorted; set when first needed. */
+  sortSince: string;
+  /** The current weekly sweep, or null before the first one. */
+  sweep: SweepState | null;
   /** Vault path of a template note; empty = built-in template. */
   templatePath: string;
   datePosition: "before" | "after";
@@ -144,6 +149,8 @@ export const DEFAULT_SETTINGS: GoogleCalendarSettings = {
   openTodayOnStartup: true,
   keepItemsTabOpen: true,
   yourItemsFocus: "key",
+  sortSince: "",
+  sweep: null,
   templatePath: "",
   datePosition: "before",
   daysAhead: 7,

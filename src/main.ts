@@ -62,7 +62,8 @@ import { CaptureModal } from "./capture";
 import { addCapturedTodos, AddTodoModal, addTodo as appendTodo, newTodosNote, TODOS_FILENAME, TODOS_TITLE, TODOS_TYPE, type NewTodo } from "./todos";
 import { TodayView, TODAY_VIEW, type MeetingItems, type NoteAction } from "./todayView";
 import { MyItemsView, MY_ITEMS_VIEW, type ItemsHost } from "./myItemsView";
-import { parseQuickAdd, TODO_PRIORITY } from "./myItems";
+import { NEW_DAYS, parseQuickAdd, TODO_PRIORITY, type MyItem } from "./myItems";
+import { currentSweep, sweepLeft } from "./triage";
 import { OPEN_ITEMS_FILENAME, openItemsText, withoutStamp } from "./openItems";
 import { meetingContext } from "./brief";
 import { currentOrNextMeeting, meetingToJoin, statusText } from "./meetingStatus";
@@ -221,6 +222,8 @@ export default class GoogleCalendarPlugin extends Plugin {
     openAddForm: () => this.openAddTodo(),
     openAllItems: () => this.openAllItems(),
     people: (file) => this.notePeople(file),
+    sortSince: () => this.sortSince(),
+    sweep: (mine) => this.sweepItems(mine),
   };
 
   async onload(): Promise<void> {
@@ -1279,6 +1282,25 @@ export default class GoogleCalendarPlugin extends Plugin {
     if (previous && previous !== leaf) this.app.workspace.setActiveLeaf(previous, { focus: false });
   }
 
+  /** Since when new items go to To sort: set the first time it's needed, to include the items flagged new then. */
+  sortSince(): string {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(this.settings.sortSince)) {
+      this.settings.sortSince = addDays(localDate(this.now()), -(NEW_DAYS - 1));
+      void this.saveSettings();
+    }
+    return this.settings.sortSince;
+  }
+
+  /** This week's sweep items still to review, starting a new sweep from `mine` on Friday afternoon. */
+  async sweepItems(mine: MyItem[]): Promise<MyItem[]> {
+    const { sweep, changed } = currentSweep(this.settings.sweep, mine, this.now());
+    if (changed) {
+      this.settings.sweep = sweep;
+      await this.saveSettings();
+    }
+    return sweepLeft(sweep, mine);
+  }
+
   /** Add a to-do from the quick-add box's shorthand. */
   async addQuickTodo(text: string): Promise<boolean> {
     const parsed = parseQuickAdd(text, localDate(this.now()));
@@ -1672,6 +1694,13 @@ export default class GoogleCalendarPlugin extends Plugin {
     if (typeof merged.lastWrapUpReminder !== "string") merged.lastWrapUpReminder = DEFAULT_SETTINGS.lastWrapUpReminder;
     if (typeof merged.keepItemsTabOpen !== "boolean") merged.keepItemsTabOpen = DEFAULT_SETTINGS.keepItemsTabOpen;
     if (merged.yourItemsFocus !== "key" && merged.yourItemsFocus !== "due") merged.yourItemsFocus = DEFAULT_SETTINGS.yourItemsFocus;
+    if (typeof merged.sortSince !== "string") merged.sortSince = DEFAULT_SETTINGS.sortSince;
+    const sweep = merged.sweep as unknown;
+    const validSweep = !!sweep && typeof sweep === "object"
+      && typeof (sweep as { friday?: unknown }).friday === "string"
+      && Array.isArray((sweep as { items?: unknown }).items)
+      && (sweep as { items: unknown[] }).items.every((i) => !!i && typeof (i as { path?: unknown }).path === "string" && typeof (i as { text?: unknown }).text === "string");
+    if (!validSweep) merged.sweep = null;
     if (typeof merged.openTodayOnStartup !== "boolean") {
       merged.openTodayOnStartup = DEFAULT_SETTINGS.openTodayOnStartup;
     }

@@ -7,6 +7,18 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [Unreleased]
+
+### Added
+
+**🗂 To sort, for new items**
+New items with no priority now wait in a **To sort** section at the top of My items until you sort them, with one-click buttons for ⭐ Key, High, Medium, Low, Someday, ▶️ Started, Assign…, Park and Won't do. A due date alone doesn't sort an item. It starts with the items flagged new when you update, not your whole backlog. The Your items box links to it: "🗂 3 new to sort".
+
+**🧹 A weekly sweep of stale items, every Friday at 3 PM**
+Every Friday at 3 PM the plugin picks up to 15 of your items overdue for two weeks or more, or in progress for two weeks or more, longest first, and lists them in My items with **Keep**, **New date…**, **Park** and **Won't do**. Keep tags the item `#reviewed/YYYY-MM-DD` so it isn't asked about again for two weeks. The Your items box shows "🧹 Weekly sweep: 12 to review" until you're through, or until the next Friday's sweep replaces it.
+
+---
+
 ## [6.27.3] – 2026-12-30
 
 ### Added

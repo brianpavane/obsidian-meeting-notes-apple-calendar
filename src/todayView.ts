@@ -13,6 +13,7 @@ import { App, debounce, ItemView, Modal, Setting, setIcon, TFile, WorkspaceLeaf 
 import type { CalendarEvent } from "./calendarApi";
 import { joinUrl } from "./noteCreator";
 import { itemCounts, keyItems, myItems, urgentItems, type MyItem } from "./myItems";
+import { toSort } from "./triage";
 import { renderItemRow, renderQuickAdd, type ItemsHost, type QuickAddState } from "./myItemsView";
 
 export const TODAY_VIEW = "calendar-notes-today";
@@ -161,6 +162,7 @@ export class TodayView extends ItemView {
   private mine: MyItem[] | null = null;
   private meetingCounts = new Map<string, MeetingItems>();
   private readonly quickAdd: QuickAddState = { value: "", focused: false };
+  private triage = { toSort: 0, sweep: 0 };
   private readonly refreshItems = debounce(() => void this.loadItems(), 3_000, true);
 
   constructor(leaf: WorkspaceLeaf, private readonly host: TodayHost) {
@@ -193,7 +195,10 @@ export class TodayView extends ItemView {
   /** Reload the user's items and each meeting's count, then re-render. */
   async loadItems(): Promise<void> {
     const meetings = await this.host.items.meetings();
-    this.mine = myItems(meetings, this.host.items.myNames());
+    const mine = myItems(meetings, this.host.items.myNames());
+    const sorting = toSort(mine, this.host.items.sortSince());
+    this.triage = { toSort: sorting.length, sweep: (await this.host.items.sweep(mine)).filter((i) => !sorting.includes(i)).length };
+    this.mine = mine;
     this.meetingCounts = await this.host.meetingItems(this.events ?? []);
     this.render();
   }
@@ -349,6 +354,13 @@ export class TodayView extends ItemView {
     if (counts.overdue > 0) chips.createSpan({ cls: "cal-notes-chip is-overdue", text: `${counts.overdue} overdue` });
     if (counts.dueToday > 0) chips.createSpan({ cls: "cal-notes-chip is-today", text: `${counts.dueToday} due today` });
     if (!keyFirst) keyChips();
+
+    const triage = (text: string, label: string) => {
+      const link = box.createEl("a", { cls: "cal-notes-triage-link", text, attr: { "aria-label": label } });
+      link.addEventListener("click", () => items.openAllItems());
+    };
+    if (this.triage.toSort > 0) triage(`🗂 ${this.triage.toSort} new to sort`, "New items with no priority: open My items to sort them");
+    if (this.triage.sweep > 0) triage(`🧹 Weekly sweep: ${this.triage.sweep} to review`, "Items overdue or in progress two weeks or more: open My items to keep, re-date, park or drop them");
 
     const { shown, more } = keyFirst ? keyItems(this.mine) : urgentItems(this.mine, today);
     const changed = () => void this.loadItems();

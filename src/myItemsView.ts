@@ -29,6 +29,7 @@ import {
   type Whose,
 } from "./myItems";
 import { withDueDate } from "./actionItems";
+import { SWEEP_SIZE, toSort, withReviewed } from "./triage";
 import { nextMonday } from "./wrapUp";
 import { addDays } from "./tracker";
 
@@ -48,6 +49,18 @@ export interface ItemsHost {
   openAllItems(): void;
   /** People in the item's meeting, for Assign to. */
   people(file: TFile): string[];
+  /** Items added on or after this date go to To sort until sorted. */
+  sortSince(): string;
+  /** This week's sweep items still to review, of the user's items `mine`. */
+  sweep(mine: MyItem[]): Promise<MyItem[]>;
+}
+
+/** A one-click button on an item's row, as To sort and the weekly sweep show. */
+export interface ItemAction {
+  label: string;
+  title: string;
+  /** Saves the change; false if the item changed in its note. Undefined when it opens a dialog instead. */
+  run: () => Promise<boolean> | undefined;
 }
 
 class DateModal extends Modal {
@@ -119,12 +132,61 @@ export function openItem(app: App, item: MyItem): void {
   void leaf.openFile(item.meeting.file, { eState: { line: item.task.line } });
 }
 
+const staleNotice = () => new Notice("Calendar Notes: That item has changed in its note since the list was shown. The list has been refreshed; try again.");
+
+/** To sort's buttons: a priority, Started, Assign…, Park or Won't do, each sorting the item. */
+export function sortActions(app: App, host: ItemsHost, item: MyItem, changed: () => void): ItemAction[] {
+  const { file } = item.meeting;
+  const today = host.today();
+  const edit = (fn: (line: string) => string) => () => editTask(app, file, item.task, fn);
+  const levels: Array<[Priority, string]> = [["highest", "⭐ Key"], ["high", "High"], ["medium", "Medium"], ["low", "Low"], ["lowest", "Someday"]];
+  return [
+    ...levels.map(([level, label]): ItemAction => ({ label, title: `Priority: ${PRIORITY_LABEL[level]}`, run: edit((line) => withPriority(line, level)) })),
+    { label: "▶️ Started", title: "Flag it In progress", run: edit((line) => withInProgress(line, true, today)) },
+    {
+      label: "Assign…",
+      title: "Someone else owns it: it moves to Waiting on others",
+      run: () => {
+        new AssignModal(app, host.people(file), (owner) => void editTask(app, file, item.task, (line) => withOwner(line, owner)).then((ok) => {
+          if (!ok) staleNotice();
+          changed();
+        })).open();
+        return undefined;
+      },
+    },
+    { label: "Park", title: "Keep it for its account or series, off your lists", run: () => parkTask(app, file, item.task, true) },
+    { label: "Won't do", title: "Drop it", run: () => cancelTask(app, file, item.task, today) },
+  ];
+}
+
+/** The weekly sweep's buttons: Keep (not asked again for two weeks), New date…, Park or Won't do. */
+export function sweepActions(app: App, host: ItemsHost, item: MyItem, changed: () => void): ItemAction[] {
+  const { file } = item.meeting;
+  const today = host.today();
+  return [
+    { label: "Keep", title: "Still real: don't ask about it for two weeks", run: () => editTask(app, file, item.task, (line) => withReviewed(line, today)) },
+    {
+      label: "New date…",
+      title: "Give it a new due date",
+      run: () => {
+        new DateModal(app, item.meta.due, (date) => void editTask(app, file, item.task, (line) => withDueDate(line, date)).then((ok) => {
+          if (!ok) staleNotice();
+          changed();
+        })).open();
+        return undefined;
+      },
+    },
+    { label: "Park", title: "Keep it for its account or series, off your lists", run: () => parkTask(app, file, item.task, true) },
+    { label: "Won't do", title: "Drop it", run: () => cancelTask(app, file, item.task, today) },
+  ];
+}
+
 /** The ⋯ menu of an item. `changed` runs after a change is saved. */
 export function itemMenu(app: App, host: ItemsHost, item: MyItem, changed: () => void): Menu {
   const today = host.today();
   const { file } = item.meeting;
   const run = (action: () => Promise<boolean>) => async () => {
-    if (!(await action())) new Notice("Calendar Notes: That item has changed in its note since the list was shown. The list has been refreshed; try again.");
+    if (!(await action())) staleNotice();
     changed();
   };
   const edit = (fn: (line: string) => string) => run(() => editTask(app, file, item.task, fn));
@@ -172,7 +234,7 @@ export function itemMenu(app: App, host: ItemsHost, item: MyItem, changed: () =>
  * note at the line), its Key and In progress marks, priority, due date,
  * owner and when it was added (flagged 🆕 for the last three days), and the
  * ⋯ menu. `showMeeting` adds the meeting it came from and the age of every
- * item, not only the new ones.
+ * item, not only the new ones. `actions` adds one-click buttons under it.
  */
 export function renderItemRow(
   parent: HTMLElement,
@@ -180,7 +242,8 @@ export function renderItemRow(
   host: ItemsHost,
   item: MyItem,
   changed: () => void,
-  showMeeting: boolean
+  showMeeting: boolean,
+  actions: ItemAction[] = []
 ): void {
   const today = host.today();
   const row = parent.createDiv({ cls: `cal-notes-item-row${isKey(item.meta) ? " is-key" : ""}${isInProgress(item.meta) ? " is-in-progress" : ""}` });
@@ -211,6 +274,19 @@ export function renderItemRow(
     details.createSpan({ cls: "cal-notes-owner", text: item.meta.owners.join(", ") });
   }
   if (showMeeting) details.createSpan({ cls: "cal-notes-item-source", text: item.meeting.title });
+  if (actions.length > 0) {
+    const bar = body.createDiv({ cls: "cal-notes-item-actions" });
+    for (const action of actions) {
+      const button = bar.createEl("button", { text: action.label, attr: { "aria-label": action.title } });
+      button.addEventListener("click", async () => {
+        const saving = action.run();
+        if (!saving) return;
+        bar.querySelectorAll("button").forEach((b) => (b.disabled = true));
+        if (!(await saving)) staleNotice();
+        changed();
+      });
+    }
+  }
   const more = row.createEl("a", { cls: "clickable-icon cal-notes-item-more", attr: { "aria-label": "In progress, priority, due date, owner…" } });
   setIcon(more, "more-horizontal");
   more.addEventListener("click", (e) => itemMenu(app, host, item, changed).showAtMouseEvent(e));
@@ -302,6 +378,8 @@ export class MyItemsView extends ItemView {
     const today = this.host.today();
     const mine = myItems(meetings, myNames, "mine");
     const others = myItems(meetings, myNames, "others");
+    const sorting = toSort(mine, this.host.sortSince());
+    const sweep = (await this.host.sweep(mine)).filter((i) => !sorting.includes(i));
     const el = this.contentEl;
     el.empty();
     el.addClass("cal-notes-my-items");
@@ -329,8 +407,23 @@ export class MyItemsView extends ItemView {
     }
 
     const changed = () => void this.render();
-    const sections = this.whose === "mine" ? itemSections(mine, today) : ownerSections(others);
-    if (sections.length === 0) {
+    if (this.whose === "mine") {
+      if (sorting.length > 0) {
+        const block = el.createDiv({ cls: "cal-notes-item-section cal-notes-to-sort" });
+        block.createEl("h4", { text: `🗂 To sort (${sorting.length})` });
+        block.createDiv({ cls: "cal-notes-item-meta", text: "New items with no priority. Give each a priority, mark it started, assign it, park it or drop it." });
+        for (const item of sorting) renderItemRow(block, this.app, this.host, item, changed, true, sortActions(this.app, this.host, item, changed));
+      }
+      if (sweep.length > 0) {
+        const block = el.createDiv({ cls: "cal-notes-item-section cal-notes-sweep" });
+        block.createEl("h4", { text: `🧹 Weekly sweep (${sweep.length} left)` });
+        block.createDiv({ cls: "cal-notes-item-meta", text: `Up to ${SWEEP_SIZE} items overdue or in progress two weeks or more. Keep, re-date, park or drop each.` });
+        for (const item of sweep) renderItemRow(block, this.app, this.host, item, changed, true, sweepActions(this.app, this.host, item, changed));
+      }
+    }
+    const triaged = new Set(this.whose === "mine" ? [...sorting, ...sweep] : []);
+    const sections = this.whose === "mine" ? itemSections(mine.filter((i) => !triaged.has(i)), today) : ownerSections(others);
+    if (sections.length === 0 && triaged.size === 0) {
       el.createDiv({ cls: "cal-notes-empty", text: this.whose === "mine" ? "Nothing open. 🎉" : "No one owes you anything right now." });
       return;
     }

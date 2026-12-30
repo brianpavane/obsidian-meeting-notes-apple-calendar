@@ -1771,3 +1771,23 @@ test("the Your items box setting defaults to Key items, and a bad value falls ba
   await plugin.loadSettings();
   assert.equal(plugin.settings.yourItemsFocus, "due");
 });
+
+test("To sort starts with the items flagged new when it's first needed, and keeps that date", () => {
+  const app = createMemoryApp();
+  const plugin = createPlugin(app);
+  plugin.settings = appleSettings({});
+  assert.equal(plugin.sortSince(), "2026-04-01");
+  plugin.now = () => new Date(2026, 5, 1, 9, 0);
+  assert.equal(plugin.sortSince(), "2026-04-01");
+});
+
+test("a bad stored sweep is dropped when settings load", async () => {
+  const app = createMemoryApp();
+  const plugin = createPlugin(app);
+  plugin.loadData = async () => ({ sweep: { friday: "2027-01-01", items: [{ path: 3 }] } });
+  await plugin.loadSettings();
+  assert.equal(plugin.settings.sweep, null);
+  plugin.loadData = async () => ({ sweep: { friday: "2027-01-01", items: [{ path: "A.md", text: "Send" }] } });
+  await plugin.loadSettings();
+  assert.deepEqual(plugin.settings.sweep, { friday: "2027-01-01", items: [{ path: "A.md", text: "Send" }] });
+});
