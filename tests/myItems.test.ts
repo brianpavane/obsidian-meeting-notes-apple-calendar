@@ -5,8 +5,10 @@ import {
   dueLabel,
   editTask,
   itemCounts,
+  itemAge,
   itemSections,
   keyItems,
+  newItemCount,
   myItems,
   ownerSections,
   parseQuickAdd,
@@ -110,6 +112,34 @@ test("keyItems lists Key items (started first), then the other items in progress
   assert.deepEqual(texts(keyItems(list).shown), ["Call the lawyer", "Send pricing", "Review contract", "Draft the plan"]);
   assert.deepEqual(keyItems(list, 3).more, 1);
   assert.deepEqual(keyItems(myItems(meetings, ["Me Myself"])).shown.map((i) => i.meta.text), ["Send pricing"]);
+});
+
+test("itemAge says when an item was added, flagging the last three days as new", () => {
+  const ages = myItems([
+    meeting("Weekly Sync", "2026-12-14T09:00", [
+      "Today's ➕ 2026-12-28",
+      "Yesterday's ➕ 2026-12-27",
+      "Saturday's ➕ 2026-12-26",
+      "Last week's ➕ 2026-12-21",
+      "From the meeting",
+      "Old ➕ 2026-11-20",
+      "Older ➕ 2026-09-01",
+      "Last year's ➕ 2025-12-01",
+    ]),
+  ], []).map((i) => itemAge(i, TODAY)?.label);
+  assert.deepEqual(ages, [
+    "🆕 Added today",
+    "🆕 Added yesterday",
+    "🆕 Added Sat",
+    "Added Dec 21 · 7 days",
+    "Added Dec 14 · 2 wks",
+    "Added Nov 20 · 5 wks",
+    "Added Sep 1 · 3 mo",
+    "Added Dec 1, 2025 · 13 mo",
+  ]);
+  const todo = { meeting: meeting("My To-Dos", "", []), task: { line: 0, text: "No date" }, meta: parseTaskMeta("No date") };
+  assert.equal(itemAge(todo, TODAY), undefined, "a to-do with no created date has no age");
+  assert.equal(newItemCount(myItems([meeting("A", "2026-12-01T09:00", ["One ➕ 2026-12-28", "Two ➕ 2026-12-26", "Three ➕ 2026-12-25"])], []), TODAY), 2);
 });
 
 test("an In progress tag can carry its start date, and the days are counted from it", () => {

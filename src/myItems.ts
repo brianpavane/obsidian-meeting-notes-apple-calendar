@@ -161,6 +161,43 @@ export function dueLabel(due: string, today: string): string {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(due.slice(0, 4) !== today.slice(0, 4) ? { year: "numeric" } : {}) });
 }
 
+export interface ItemAge {
+  /** Whole days since it was added (0 = today). */
+  days: number;
+  /** When it was added, YYYY-MM-DD. */
+  added: string;
+  /** "🆕 Added today", "🆕 Added yesterday", "🆕 Added Mon", then "Added Dec 12 · 18 days". */
+  label: string;
+}
+
+/** Items added in the last this many days (today, yesterday, the day before) are flagged new. */
+export const NEW_DAYS = 3;
+
+/**
+ * How long ago an item was added: its created date (`➕`), which AI replies
+ * and the to-do box write, else its meeting's date. Undefined without either.
+ */
+export function itemAge(item: MyItem, today: string): ItemAge | undefined {
+  const added = itemDate(item);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(added)) return undefined;
+  const days = Math.max(0, daysBetween(added, today));
+  const date = new Date(`${added}T12:00:00`);
+  let label: string;
+  if (days === 0) label = "🆕 Added today";
+  else if (days === 1) label = "🆕 Added yesterday";
+  else if (days < NEW_DAYS) label = `🆕 Added ${date.toLocaleDateString("en-US", { weekday: "short" })}`;
+  else {
+    const when = date.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(added.slice(0, 4) !== today.slice(0, 4) ? { year: "numeric" } : {}) });
+    const ago = days < 14 ? `${days} days` : days < 60 ? `${Math.floor(days / 7)} wks` : `${Math.floor(days / 30)} mo`;
+    label = `Added ${when} · ${ago}`;
+  }
+  return { days, added, label };
+}
+
+/** How many items were added in the last {@link NEW_DAYS} days. */
+export const newItemCount = (items: MyItem[], today: string) =>
+  items.filter((i) => (itemAge(i, today)?.days ?? NEW_DAYS) < NEW_DAYS).length;
+
 const PRIORITY_EMOJI: Record<Priority, string> = { highest: "🔺", high: "⏫", medium: "🔼", low: "🔽", lowest: "⏬" };
 
 /** A quick-add priority as the to-do box writes it. */

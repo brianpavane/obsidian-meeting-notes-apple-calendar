@@ -14,7 +14,10 @@ import {
   IN_PROGRESS_LABEL,
   isInProgress,
   isKey,
+  itemAge,
   itemSections,
+  NEW_DAYS,
+  newItemCount,
   myItems,
   ownerSections,
   PRIORITY_LABEL,
@@ -166,8 +169,10 @@ export function itemMenu(app: App, host: ItemsHost, item: MyItem, changed: () =>
 
 /**
  * One item: a checkbox that ticks it off in its note, its text (opens the
- * note at the line), its Key and In progress marks, priority, due date and owner, and the ⋯
- * menu. `showMeeting` adds the meeting it came from.
+ * note at the line), its Key and In progress marks, priority, due date,
+ * owner and when it was added (flagged 🆕 for the last three days), and the
+ * ⋯ menu. `showMeeting` adds the meeting it came from and the age of every
+ * item, not only the new ones.
  */
 export function renderItemRow(
   parent: HTMLElement,
@@ -193,6 +198,10 @@ export function renderItemRow(
   if (item.meta.due) {
     const late = item.meta.due < today;
     details.createSpan({ cls: `cal-notes-due${late ? " is-overdue" : item.meta.due === today ? " is-today" : ""}`, text: dueLabel(item.meta.due, today) });
+  }
+  const age = itemAge(item, today);
+  if (age && (showMeeting || age.days < NEW_DAYS)) {
+    details.createSpan({ cls: `cal-notes-age${age.days < NEW_DAYS ? ` is-new-${age.days}` : ""}`, text: age.label, attr: { title: `Added ${age.added}` } });
   }
   if (item.meta.priority && item.meta.priority !== "highest") {
     details.createSpan({ cls: `cal-notes-priority is-${item.meta.priority}`, text: PRIORITY_LABEL[item.meta.priority] });
@@ -310,6 +319,10 @@ export class MyItemsView extends ItemView {
     };
     tab("mine", `Mine (${mine.length})`);
     if (myNames.length > 0) tab("others", `Waiting on others (${others.length})`);
+    const fresh = newItemCount(this.whose === "mine" ? mine : others, today);
+    if (fresh > 0) {
+      el.createDiv({ cls: "cal-notes-new-count", text: `🆕 ${fresh} added in the last ${NEW_DAYS} days` });
+    }
     renderQuickAdd(el, this.host, () => this.refresh(), this.quickAdd);
     if (myNames.length === 0) {
       el.createDiv({ cls: "cal-notes-item-meta", text: "Every item counts as yours. Set Your name in the plugin's settings to see what others owe you separately." });

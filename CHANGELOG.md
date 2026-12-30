@@ -7,6 +7,15 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [Unreleased]
+
+### Added
+
+**See when each item was added, with new ones flagged**
+Every item in My items now says when it was added ("Added Dec 12 · 18 days"). Items from the last 3 days are flagged 🆕: added today is highlighted, yesterday is bold, and the day before is marked by weekday. A line at the top counts them, so new items that still need sorting stand out. The Your items box flags new items too. The date is the item's created date (`➕`), which AI replies and the to-do box write, or the meeting's date for items typed in by hand.
+
+---
+
 ## [6.27.2] – 2026-12-29
 
 ### Changed
